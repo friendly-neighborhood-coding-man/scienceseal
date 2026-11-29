@@ -86,3 +86,14 @@ test("REAL DEVNET: seal through the UI with an injected test wallet, then verify
   await page.getByTestId("verify").click();
   await expect(page.getByTestId("verify-result")).toContainText("Artifact mismatch", { timeout: 60_000 });
 });
+
+test("SIMULATED tutorial works without wallet or network and is labelled", async ({ page }) => {
+  await page.goto("/#/verify");
+  await page.getByTestId("example-sim").click();
+  await page.getByTestId("verify").click();
+  await expect(page.getByTestId("verify-result")).toContainText("Verified");
+  await expect(page.getByText(/SIMULATED RESULT/)).toBeVisible();
+  await page.getByRole("button", { name: "simulate an edited file" }).click();
+  await page.getByTestId("verify").click();
+  await expect(page.getByTestId("verify-result")).toContainText("Artifact mismatch");
+});

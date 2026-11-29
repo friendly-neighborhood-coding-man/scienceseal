@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { verifyCommitment, verifyAttestation, type VerificationReport } from "../../core/verify";
 import { parseReceipt } from "../../core/receipt";
-import { JsonRpcReader } from "../../core/rpc";
+import { JsonRpcReader, type SolanaReader } from "../../core/rpc";
+import { buildSimulation } from "../../core/simulated";
 import { utf8 } from "../../core/encoding";
 import { getRpcUrl } from "../wallet";
 import { FilePick, Help, Report } from "../components";
@@ -19,6 +20,20 @@ export function Verify() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [exampleWallet, setExampleWallet] = useState("");
+  const [sim, setSim] = useState<SolanaReader | null>(null);
+  const SIM_TEXT = "# SIMULATED protocol\nPrimary metric: ECE (15 bins) on the held-out split.\n";
+
+  async function loadSimulation() {
+    setResult(null);
+    const s = await buildSimulation(SIM_TEXT);
+    setSim(s.rpc);
+    setArtifact(utf8(SIM_TEXT));
+    setArtifactName("protocol.md (SIMULATED, original)");
+    setReceiptText(JSON.stringify(s.receipt, null, 2));
+    setExampleWallet(s.researcher);
+    setExpected("");
+    setNote("SIMULATED tutorial loaded: an in-browser fake ledger, NOT Solana. Use it to learn the flow; nothing here is evidence.");
+  }
 
   let kind: string | null = null;
   try {
@@ -29,6 +44,7 @@ export function Verify() {
 
   async function loadExample(tampered: boolean) {
     setResult(null);
+    setSim(null);
     setNote("");
     try {
       const [a, r, w] = await Promise.all([fetch(EX + "protocol.md"), fetch(EX + "protocol.receipt.json"), fetch(EX + "RESEARCHER_WALLET.txt")]);
@@ -50,7 +66,7 @@ export function Verify() {
   async function run() {
     setBusy(true);
     setResult(null);
-    const rpc = new JsonRpcReader(getRpcUrl());
+    const rpc = sim ?? new JsonRpcReader(getRpcUrl());
     try {
       const k = (() => { try { return parseReceipt(receiptText).kind; } catch { return "commitment"; } })();
       const r =
@@ -73,7 +89,13 @@ export function Verify() {
       <section className="card example">
         <b>No files yet?</b> Load a real devnet example:{" "}
         <button onClick={() => loadExample(false)} data-testid="example-original">Original protocol</button>{" "}
-        <button onClick={() => loadExample(true)} data-testid="example-tampered">Same protocol, edited after sealing</button>
+        <button onClick={() => loadExample(true)} data-testid="example-tampered">Same protocol, edited after sealing</button>{" "}
+        · or a <button onClick={loadSimulation} data-testid="example-sim">SIMULATED tutorial (no blockchain)</button>
+        {sim && (
+          <span>
+            {" "}<button onClick={() => { setArtifact(utf8(SIM_TEXT + "Edited after the fact.\n")); setArtifactName("protocol.md (SIMULATED, MODIFIED)"); setResult(null); }}>simulate an edited file</button>
+          </span>
+        )}
         {note && <p className="muted">{note}</p>}
         {note && exampleWallet && (
           <p className="muted">
@@ -96,7 +118,7 @@ export function Verify() {
         <FilePick label="2 · Its receipt (.json)" accept=".json,application/json" testId="verify-receipt" onFile={async (f) => setReceiptText(f ? new TextDecoder().decode(await readFile(f)) : "")} />
         <label>
           …or paste the receipt JSON
-          <textarea rows={4} value={receiptText} onChange={(e) => setReceiptText(e.target.value)} className="mono" data-testid="receipt-text" />
+          <textarea rows={4} value={receiptText} onChange={(e) => { setReceiptText(e.target.value); setSim(null); }} className="mono" data-testid="receipt-text" />
         </label>
         {kind && <p className="muted">Detected a {kind} receipt.</p>}
         <label>
@@ -106,6 +128,7 @@ export function Verify() {
         <Help>Without this, the verifier can only confirm that <i>some</i> wallet sealed the file: the one named in the receipt. Get the researcher's wallet address from a source you trust.</Help>
         <button className="primary" onClick={run} disabled={busy || !receiptText} data-testid="verify">{busy ? "Verifying…" : "Verify"}</button>
       </section>
+      {result && sim && <p className="sim-banner" role="alert">SIMULATED RESULT: produced against an in-browser fake ledger, not Solana. Not evidence.</p>}
       {result && <Report r={result} />}
       <section className="card">
         <h3>What the results mean</h3>
