@@ -1,0 +1,643 @@
+{
+  "verify_unchanged_protocol": {
+    "status": "VERIFIED",
+    "reason": "The file is byte-identical to a commitment recorded on Solana devnet by the stated wallet, no later than the block time shown.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "Project ID belongs to owner",
+        "ok": true,
+        "detail": "id = H(owner, nonce)"
+      },
+      {
+        "name": "Public project metadata matches hash",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Opening reproduces commitment",
+        "ok": true,
+        "detail": "SHA-256 with domain separation"
+      },
+      {
+        "name": "Artifact matches commitment",
+        "ok": true,
+        "detail": "SHA-256 933d558df7f94607…"
+      },
+      {
+        "name": "RPC is Solana devnet",
+        "ok": true,
+        "detail": "genesis hash matches"
+      },
+      {
+        "name": "commitment transaction finalized",
+        "ok": true,
+        "detail": "slot 527461902"
+      },
+      {
+        "name": "commitment transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "On-chain payload matches receipt",
+        "ok": true,
+        "detail": "project id, type, digest, references"
+      },
+      {
+        "name": "Signed by researcher wallet",
+        "ok": true,
+        "detail": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      },
+      {
+        "name": "project transaction finalized",
+        "ok": true,
+        "detail": "slot 527461892"
+      },
+      {
+        "name": "project transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Project record matches",
+        "ok": true,
+        "detail": "created at slot 527461892 by owner"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:07:34.861Z",
+    "signature": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a",
+    "slot": 527461902,
+    "blockTime": 1795925213,
+    "projectSlot": 527461892,
+    "scope": "artifact",
+    "caveats": [],
+    "supersededBy": [],
+    "rpc": "https://api.devnet.solana.com"
+  },
+  "verify_modified_protocol": {
+    "status": "ARTIFACT_MISMATCH",
+    "reason": "The file you selected is NOT the artifact that was committed (its SHA-256 differs). Even a one-byte change produces a mismatch.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "Project ID belongs to owner",
+        "ok": true,
+        "detail": "id = H(owner, nonce)"
+      },
+      {
+        "name": "Public project metadata matches hash",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Opening reproduces commitment",
+        "ok": true,
+        "detail": "SHA-256 with domain separation"
+      },
+      {
+        "name": "Artifact matches commitment",
+        "ok": false,
+        "detail": "artifact SHA-256 3134612ad2671be4…"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:07:34.862Z",
+    "signature": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a"
+  },
+  "verify_wrong_expected_signer": {
+    "status": "INVALID_RECEIPT",
+    "reason": "The receipt's author is not the researcher wallet you expected.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "Project ID belongs to owner",
+        "ok": true,
+        "detail": "id = H(owner, nonce)"
+      },
+      {
+        "name": "Public project metadata matches hash",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Expected researcher wallet",
+        "ok": false,
+        "detail": "receipt says GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:07:34.863Z",
+    "signature": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a"
+  },
+  "verify_prediction": {
+    "status": "VERIFIED",
+    "reason": "The file is byte-identical to a commitment recorded on Solana devnet by the stated wallet, no later than the block time shown.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "Project ID belongs to owner",
+        "ok": true,
+        "detail": "id = H(owner, nonce)"
+      },
+      {
+        "name": "Public project metadata matches hash",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Opening reproduces commitment",
+        "ok": true,
+        "detail": "SHA-256 with domain separation"
+      },
+      {
+        "name": "Artifact matches commitment",
+        "ok": true,
+        "detail": "SHA-256 008de07577488e2d…"
+      },
+      {
+        "name": "RPC is Solana devnet",
+        "ok": true,
+        "detail": "genesis hash matches"
+      },
+      {
+        "name": "commitment transaction finalized",
+        "ok": true,
+        "detail": "slot 527461911"
+      },
+      {
+        "name": "commitment transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "On-chain payload matches receipt",
+        "ok": true,
+        "detail": "project id, type, digest, references"
+      },
+      {
+        "name": "Signed by researcher wallet",
+        "ok": true,
+        "detail": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      },
+      {
+        "name": "project transaction finalized",
+        "ok": true,
+        "detail": "slot 527461892"
+      },
+      {
+        "name": "project transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Project record matches",
+        "ok": true,
+        "detail": "created at slot 527461892 by owner"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:07:44.780Z",
+    "signature": "247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e",
+    "slot": 527461911,
+    "blockTime": 1795925216,
+    "projectSlot": 527461892,
+    "scope": "artifact",
+    "caveats": [
+      "This commitment was later CORRECTED by 1 newer record(s); the original remains on record.",
+      "The project has 1 other prediction commitment(s); see the timeline."
+    ],
+    "supersededBy": [
+      "2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh"
+    ],
+    "rpc": "https://api.devnet.solana.com"
+  },
+  "verify_prediction_corrected": {
+    "status": "VERIFIED",
+    "reason": "The file is byte-identical to a commitment recorded on Solana devnet by the stated wallet, no later than the block time shown.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "Project ID belongs to owner",
+        "ok": true,
+        "detail": "id = H(owner, nonce)"
+      },
+      {
+        "name": "Public project metadata matches hash",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Opening reproduces commitment",
+        "ok": true,
+        "detail": "SHA-256 with domain separation"
+      },
+      {
+        "name": "Artifact matches commitment",
+        "ok": true,
+        "detail": "SHA-256 d8db63387f3b3538…"
+      },
+      {
+        "name": "RPC is Solana devnet",
+        "ok": true,
+        "detail": "genesis hash matches"
+      },
+      {
+        "name": "commitment transaction finalized",
+        "ok": true,
+        "detail": "slot 527461920"
+      },
+      {
+        "name": "commitment transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "On-chain payload matches receipt",
+        "ok": true,
+        "detail": "project id, type, digest, references"
+      },
+      {
+        "name": "Signed by researcher wallet",
+        "ok": true,
+        "detail": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      },
+      {
+        "name": "project transaction finalized",
+        "ok": true,
+        "detail": "slot 527461892"
+      },
+      {
+        "name": "project transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Project record matches",
+        "ok": true,
+        "detail": "created at slot 527461892 by owner"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:07:54.905Z",
+    "signature": "2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh",
+    "slot": 527461920,
+    "blockTime": 1795925218,
+    "projectSlot": 527461892,
+    "scope": "artifact",
+    "caveats": [
+      "The project has 1 other prediction commitment(s); see the timeline."
+    ],
+    "supersededBy": [],
+    "rpc": "https://api.devnet.solana.com"
+  },
+  "verify_public_receipt_record_only": {
+    "status": "VERIFIED",
+    "reason": "RECORD ONLY: the commitment exists on Solana devnet, signed by the stated wallet. No file was checked.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "Project ID belongs to owner",
+        "ok": true,
+        "detail": "id = H(owner, nonce)"
+      },
+      {
+        "name": "Public project metadata matches hash",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "Artifact matches commitment",
+        "ok": null,
+        "detail": "no artifact supplied; only the on-chain record was checked"
+      },
+      {
+        "name": "RPC is Solana devnet",
+        "ok": true,
+        "detail": "genesis hash matches"
+      },
+      {
+        "name": "commitment transaction finalized",
+        "ok": true,
+        "detail": "slot 527461902"
+      },
+      {
+        "name": "commitment transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "On-chain payload matches receipt",
+        "ok": true,
+        "detail": "project id, type, digest, references"
+      },
+      {
+        "name": "Signed by researcher wallet",
+        "ok": true,
+        "detail": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      },
+      {
+        "name": "project transaction finalized",
+        "ok": true,
+        "detail": "slot 527461892"
+      },
+      {
+        "name": "project transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Project record matches",
+        "ok": true,
+        "detail": "created at slot 527461892 by owner"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:08:04.817Z",
+    "signature": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a",
+    "slot": 527461902,
+    "blockTime": 1795925213,
+    "projectSlot": 527461892,
+    "scope": "record",
+    "caveats": [],
+    "supersededBy": [],
+    "rpc": "https://api.devnet.solana.com"
+  },
+  "verify_attestation": {
+    "status": "VERIFIED",
+    "reason": "This proves the reviewer wallet made this statement about this commitment. It does not prove the statement is scientifically correct.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "Review report matches hash",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "RPC is Solana devnet",
+        "ok": true,
+        "detail": "genesis hash matches"
+      },
+      {
+        "name": "attestation transaction finalized",
+        "ok": true,
+        "detail": "slot 527461932"
+      },
+      {
+        "name": "attestation transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Signed by reviewer wallet",
+        "ok": true,
+        "detail": "QwRYDHCe98EtTRxEt8Vo6Q6CGADwReY9q7optBmR5Xz"
+      },
+      {
+        "name": "target commitment transaction finalized",
+        "ok": true,
+        "detail": "slot 527461902"
+      },
+      {
+        "name": "target commitment transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Target is the owner's commitment",
+        "ok": true,
+        "detail": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      },
+      {
+        "name": "Independent reviewer",
+        "ok": true,
+        "detail": "reviewer wallet differs from author wallet"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:08:04.925Z",
+    "signature": "2EF4DAhBUnzzD7gXyq7HHFqtfb3sPHeAtSfunbv6vrQACpTRUzL8gQPZMmnaCtXSMarzB2FXo686Re22G11yzD2s",
+    "slot": 527461932,
+    "blockTime": 1795925221,
+    "selfAttestation": false,
+    "rpc": "https://api.devnet.solana.com",
+    "caveats": []
+  },
+  "verify_self_attestation": {
+    "status": "VERIFIED",
+    "reason": "Authentic, but this is a SELF-ATTESTATION by the commitment's own author. This proves the reviewer wallet made this statement about this commitment. It does not prove the statement is scientifically correct.",
+    "checks": [
+      {
+        "name": "Receipt well-formed",
+        "ok": true,
+        "detail": "schema v1, devnet"
+      },
+      {
+        "name": "RPC is Solana devnet",
+        "ok": true,
+        "detail": "genesis hash matches"
+      },
+      {
+        "name": "attestation transaction finalized",
+        "ok": true,
+        "detail": "slot 527461959"
+      },
+      {
+        "name": "attestation transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Signed by reviewer wallet",
+        "ok": true,
+        "detail": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      },
+      {
+        "name": "target commitment transaction finalized",
+        "ok": true,
+        "detail": "slot 527461920"
+      },
+      {
+        "name": "target commitment transaction succeeded",
+        "ok": true,
+        "detail": "no error"
+      },
+      {
+        "name": "Target is the owner's commitment",
+        "ok": true,
+        "detail": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u"
+      },
+      {
+        "name": "Independent reviewer",
+        "ok": false,
+        "detail": "SELF-ATTESTATION: reviewer wallet is the commitment author"
+      }
+    ],
+    "network": "solana:devnet",
+    "verifiedAt": "2026-11-29T04:08:05.035Z",
+    "signature": "2mjAUohqsokHPCep7fmnjwpVRkL5WvaUybQvvmMz9PNHM2u3WGKiAp4uv28yHhJ4XDBS5A6gKABJGEynV2imCRBK",
+    "slot": 527461959,
+    "blockTime": 1795925227,
+    "selfAttestation": true,
+    "rpc": "https://api.devnet.solana.com",
+    "caveats": [
+      "Reviewer identity NOT confirmed: enter the reviewer's wallet from a source you trust."
+    ]
+  },
+  "timeline": {
+    "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+    "owner": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+    "nonce": "723795fd89e6aaf12674e5a209f2ac04",
+    "tagAddress": "CP5jk8gdL2ZMXPffNsJC8u4tRwdNHknGZRCKyJ8EAuFC",
+    "events": [
+      {
+        "signature": "2E9FZDvYG511GvL2mHSZ8XArqvJS21zLx4dkkcFdTyEisotAYJQ3qoufE5ZUhYzecZSH3LRujUCeBJ9swdKdk6Pa",
+        "slot": 527461892,
+        "blockTime": 1795925211,
+        "signer": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+        "memo": {
+          "kind": "P",
+          "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+          "nonce": "723795fd89e6aaf12674e5a209f2ac04",
+          "metaHash": "ffcf2144983b980b2362f9dd89927bb2c95ad4791b1a5adf9a5a3d5b906a7695"
+        },
+        "memoText": "scienceseal:v1|P|18e5fb93cf0496fe75bc6de08272e669|723795fd89e6aaf12674e5a209f2ac04|ffcf2144983b980b2362f9dd89927bb2c95ad4791b1a5adf9a5a3d5b906a7695",
+        "role": "project",
+        "standing": "valid",
+        "notes": []
+      },
+      {
+        "signature": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a",
+        "slot": 527461902,
+        "blockTime": 1795925213,
+        "signer": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+        "memo": {
+          "kind": "C",
+          "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+          "type": "protocol",
+          "commitment": "958584ac299aac8456025673b5b98dfb74fb8b5fe96d4c202f8b8570a00156e0",
+          "prev": null,
+          "amends": null
+        },
+        "memoText": "scienceseal:v1|C|18e5fb93cf0496fe75bc6de08272e669|protocol|958584ac299aac8456025673b5b98dfb74fb8b5fe96d4c202f8b8570a00156e0|-|-",
+        "role": "commitment",
+        "standing": "valid",
+        "notes": []
+      },
+      {
+        "signature": "247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e",
+        "slot": 527461911,
+        "blockTime": 1795925216,
+        "signer": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+        "memo": {
+          "kind": "C",
+          "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+          "type": "prediction",
+          "commitment": "f6610a62ad8a9f01b25079c51bc8d031f5ed873892c18c82d1fff42ab83feda6",
+          "prev": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a",
+          "amends": null
+        },
+        "memoText": "scienceseal:v1|C|18e5fb93cf0496fe75bc6de08272e669|prediction|f6610a62ad8a9f01b25079c51bc8d031f5ed873892c18c82d1fff42ab83feda6|2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a|-",
+        "role": "commitment",
+        "standing": "valid",
+        "notes": [],
+        "supersededBy": "2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh"
+      },
+      {
+        "signature": "2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh",
+        "slot": 527461920,
+        "blockTime": 1795925218,
+        "signer": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+        "memo": {
+          "kind": "C",
+          "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+          "type": "prediction",
+          "commitment": "e10ed80fb2ceae2fb3c14d7cef3948b9e40a4ee445242591ce8ab7c7a0c74698",
+          "prev": "247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e",
+          "amends": "247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e"
+        },
+        "memoText": "scienceseal:v1|C|18e5fb93cf0496fe75bc6de08272e669|prediction|e10ed80fb2ceae2fb3c14d7cef3948b9e40a4ee445242591ce8ab7c7a0c74698|247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e|247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e",
+        "role": "commitment",
+        "standing": "valid",
+        "notes": [
+          "Correction/amendment of an earlier record (which remains on-chain)."
+        ]
+      },
+      {
+        "signature": "2EF4DAhBUnzzD7gXyq7HHFqtfb3sPHeAtSfunbv6vrQACpTRUzL8gQPZMmnaCtXSMarzB2FXo686Re22G11yzD2s",
+        "slot": 527461932,
+        "blockTime": 1795925221,
+        "signer": "QwRYDHCe98EtTRxEt8Vo6Q6CGADwReY9q7optBmR5Xz",
+        "memo": {
+          "kind": "A",
+          "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+          "target": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a",
+          "verdict": "integrity_verified",
+          "reportSha256": "317e4ef9f3009bb4ba86dca4fa524de6f8430235d9c633c9a8f585a27d047d95"
+        },
+        "memoText": "scienceseal:v1|A|18e5fb93cf0496fe75bc6de08272e669|2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a|integrity_verified|317e4ef9f3009bb4ba86dca4fa524de6f8430235d9c633c9a8f585a27d047d95",
+        "role": "attestation",
+        "standing": "valid",
+        "notes": [
+          "A signed statement by the reviewer wallet, not proof that the statement is scientifically correct."
+        ],
+        "selfAttestation": false
+      },
+      {
+        "signature": "2mjAUohqsokHPCep7fmnjwpVRkL5WvaUybQvvmMz9PNHM2u3WGKiAp4uv28yHhJ4XDBS5A6gKABJGEynV2imCRBK",
+        "slot": 527461959,
+        "blockTime": 1795925227,
+        "signer": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+        "memo": {
+          "kind": "A",
+          "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+          "target": "2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh",
+          "verdict": "replication_succeeded",
+          "reportSha256": null
+        },
+        "memoText": "scienceseal:v1|A|18e5fb93cf0496fe75bc6de08272e669|2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh|replication_succeeded|-",
+        "role": "attestation",
+        "standing": "valid",
+        "notes": [
+          "SELF-ATTESTATION by the project owner: not independent.",
+          "A signed statement by the reviewer wallet, not proof that the statement is scientifically correct."
+        ],
+        "selfAttestation": true
+      }
+    ],
+    "warnings": [
+      "This timeline lists the records this RPC returned for the project. It cannot prove that no other experiments were run or that nothing was withheld off-chain."
+    ],
+    "fetchFailures": 0,
+    "complete": false
+  }
+}

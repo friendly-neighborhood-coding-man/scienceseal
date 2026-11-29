@@ -33,7 +33,22 @@ export class RpcError extends Error {}
 export class JsonRpcReader implements SolanaReader {
   constructor(public url: string, private fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis), private timeoutMs = 20000) {}
 
+  /** Retries rate-limit (429) and 5xx responses with backoff; any remaining failure surfaces as RpcError (→ UNAVAILABLE). */
   private async call<T>(method: string, params: unknown[]): Promise<T> {
+    let delay = 600;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.callOnce<T>(method, params);
+      } catch (e) {
+        const m = (e as Error).message;
+        if (attempt >= 4 || !/HTTP (429|5\d\d)|request failed/.test(m)) throw e;
+        await new Promise((r) => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+  }
+
+  private async callOnce<T>(method: string, params: unknown[]): Promise<T> {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), this.timeoutMs);
     let res: Response;

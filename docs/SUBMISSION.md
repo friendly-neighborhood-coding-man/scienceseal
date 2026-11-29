@@ -2,8 +2,8 @@
 
 - **Project name:** ScienceSeal
 - **Tagline:** Science should be verifiable, not just believable.
-- **Repository:** _TBD — not yet published (see STATUS.md)_
-- **Live app:** _TBD — not yet deployed (see STATUS.md)_
+- **Repository:** https://github.com/friendly-neighborhood-coding-man/scienceseal
+- **Live app:** https://friendly-neighborhood-coding-man.github.io/scienceseal/ (GitHub Pages, static, no backend)
 - **Demo video:** _TBD (script: docs/DEMO_SCRIPT.md)_
 
 ## Short description
@@ -33,7 +33,11 @@ All ScienceSeal code, protocol design, tests and docs in this repository were wr
 `@solana/web3.js` v1, `bs58`, `buffer`, React, Vite, Vitest, Playwright, TypeScript, tsx; Solana System and SPL Memo programs; Solana devnet public RPC.
 
 ## Verified functionality
-_See "Evidence" below and docs/STATUS.md for what was actually run._
+Automated, mocked (no network): 41 unit tests (commitment derivation incl. fixed test vector, artifact/receipt/signer/project/type/network rejection, failed/pending/missing transactions, RPC failure → "unavailable", attestations incl. self-attestation, timeline amendments and spam, export/re-import, regressions for every independent-review finding).
+
+Browser (Playwright, Chromium): overview content; malformed receipt → invalid; SIMULATED tutorial (labelled); bundled real-devnet example verifies and its edited copy is rejected; **real devnet**: seal through the UI with an injected disposable test wallet, download receipt, verify original (Verified) and modified (Artifact mismatch).
+
+Real devnet script (`scripts/devnet-e2e.ts` + `scripts/devnet-reverify.ts`): see Evidence.
 
 ## Known limitations
 - Devnet only; devnet history is not guaranteed to be retained.
@@ -42,5 +46,27 @@ _See "Evidence" below and docs/STATUS.md for what was actually run._
 - A single malicious RPC could hide or fabricate transactions; users can switch RPC, but multi-RPC cross-checking is future work.
 - Timeline discovery is limited to 200 records per project page.
 
-## Evidence (real devnet transactions)
-_Filled in after the devnet run; see docs/devnet-evidence/SUMMARY.json._
+## Evidence (real devnet transactions, synthetic research data)
+Researcher wallet `GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u`, reviewer wallet `QwRYDHCe98EtTRxEt8Vo6Q6CGADwReY9q7optBmR5Xz`, project `18e5fb93cf0496fe75bc6de08272e669`.
+
+| Record | Transaction |
+|---|---|
+| Project created | https://explorer.solana.com/tx/2E9FZDvYG511GvL2mHSZ8XArqvJS21zLx4dkkcFdTyEisotAYJQ3qoufE5ZUhYzecZSH3LRujUCeBJ9swdKdk6Pa?cluster=devnet |
+| Protocol sealed | https://explorer.solana.com/tx/2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a?cluster=devnet |
+| Prediction sealed (prev = protocol) | https://explorer.solana.com/tx/247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e?cluster=devnet |
+| Prediction corrected (amends prediction) | https://explorer.solana.com/tx/2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh?cluster=devnet |
+| Independent reviewer attestation (integrity, with report hash) | https://explorer.solana.com/tx/2EF4DAhBUnzzD7gXyq7HHFqtfb3sPHeAtSfunbv6vrQACpTRUzL8gQPZMmnaCtXSMarzB2FXo686Re22G11yzD2s?cluster=devnet |
+| Self-attestation by researcher (to show labelling) | https://explorer.solana.com/tx/2mjAUohqsokHPCep7fmnjwpVRkL5WvaUybQvvmMz9PNHM2u3WGKiAp4uv28yHhJ4XDBS5A6gKABJGEynV2imCRBK?cluster=devnet |
+
+Independent re-verification results (`docs/devnet-evidence/SUMMARY.json`):
+- `verify_unchanged_protocol`: VERIFIED
+- `verify_modified_protocol`: ARTIFACT_MISMATCH
+- `verify_wrong_expected_signer`: INVALID_RECEIPT
+- `verify_prediction`: VERIFIED (corrected later)
+- `verify_prediction_corrected`: VERIFIED
+- `verify_public_receipt_record_only`: VERIFIED (record only)
+- `verify_attestation`: VERIFIED
+- `verify_self_attestation`: VERIFIED (self-attestation)
+- `timeline`: project:valid, commitment:protocol:valid, commitment:prediction:valid(superseded), commitment:prediction:valid, attestation:valid, attestation:valid(self) | fetchFailures=0
+
+Note: during the first run, two attestation checks returned **Verification unavailable** because the public devnet RPC answered HTTP 429 (rate limit). That is the intended honest behaviour; we added retry with backoff to the RPC reader and re-verified with the results above.

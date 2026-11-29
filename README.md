@@ -2,6 +2,8 @@
 
 **Science should be verifiable, not just believable.**
 
+**Live app:** https://friendly-neighborhood-coding-man.github.io/scienceseal/ · **Real devnet evidence:** [docs/devnet-evidence](docs/devnet-evidence/SUMMARY.json) · **Submission:** [docs/SUBMISSION.md](docs/SUBMISSION.md)
+
 ScienceSeal lets researchers and AI research agents seal hypotheses, protocols, evaluation criteria, predictions and results **before** outcomes are known, and lets anyone **independently verify** later that a disclosed file is byte-for-byte what was sealed, when, and by which wallet. Files never leave your device; only a salted 32-byte fingerprint is recorded on **Solana devnet** with the official Memo program.
 
 > ⚠️ Devnet only (test network, no real funds, no guaranteed long-term data retention). ScienceSeal proves *integrity and chronology of disclosed commitments*. It does **not** prove a hypothesis is true, that an experiment happened, that all experiments were disclosed, or that results were not seen before sealing.

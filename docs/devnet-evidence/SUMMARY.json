@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-11-29T04:07:10.301Z",
+  "rpc": "https://api.devnet.solana.com",
+  "network": "solana:devnet",
+  "note": "SYNTHETIC research data. Real Solana devnet transactions signed by disposable test wallets.",
+  "researcher": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+  "reviewer": "QwRYDHCe98EtTRxEt8Vo6Q6CGADwReY9q7optBmR5Xz",
+  "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+  "transactions": {
+    "project": "https://explorer.solana.com/tx/2E9FZDvYG511GvL2mHSZ8XArqvJS21zLx4dkkcFdTyEisotAYJQ3qoufE5ZUhYzecZSH3LRujUCeBJ9swdKdk6Pa?cluster=devnet",
+    "protocol": "https://explorer.solana.com/tx/2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a?cluster=devnet",
+    "prediction": "https://explorer.solana.com/tx/247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e?cluster=devnet",
+    "prediction_corrected": "https://explorer.solana.com/tx/2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh?cluster=devnet",
+    "reviewer_attestation": "https://explorer.solana.com/tx/2EF4DAhBUnzzD7gXyq7HHFqtfb3sPHeAtSfunbv6vrQACpTRUzL8gQPZMmnaCtXSMarzB2FXo686Re22G11yzD2s?cluster=devnet",
+    "self_attestation": "https://explorer.solana.com/tx/2mjAUohqsokHPCep7fmnjwpVRkL5WvaUybQvvmMz9PNHM2u3WGKiAp4uv28yHhJ4XDBS5A6gKABJGEynV2imCRBK?cluster=devnet"
+  },
+  "statuses": {
+    "verify_unchanged_protocol": "VERIFIED",
+    "verify_modified_protocol": "ARTIFACT_MISMATCH",
+    "verify_wrong_expected_signer": "INVALID_RECEIPT",
+    "verify_prediction": "VERIFIED (corrected later)",
+    "verify_prediction_corrected": "VERIFIED",
+    "verify_public_receipt_record_only": "VERIFIED (record only)",
+    "verify_attestation": "VERIFIED",
+    "verify_self_attestation": "VERIFIED (self-attestation)",
+    "timeline": "project:valid, commitment:protocol:valid, commitment:prediction:valid(superseded), commitment:prediction:valid, attestation:valid, attestation:valid(self) | fetchFailures=0"
+  },
+  "reverifiedAt": "2026-11-29T04:08:14.834Z"
+}

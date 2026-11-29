@@ -1,0 +1,20 @@
+{
+  "schema": "scienceseal.receipt.v1",
+  "kind": "attestation",
+  "network": {
+    "cluster": "devnet",
+    "chainId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+    "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+  },
+  "projectId": "18e5fb93cf0496fe75bc6de08272e669",
+  "projectOwner": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+  "projectNonce": "723795fd89e6aaf12674e5a209f2ac04",
+  "target": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a",
+  "verdict": "integrity_verified",
+  "reportSha256": "317e4ef9f3009bb4ba86dca4fa524de6f8430235d9c633c9a8f585a27d047d95",
+  "reviewer": "QwRYDHCe98EtTRxEt8Vo6Q6CGADwReY9q7optBmR5Xz",
+  "signature": "2EF4DAhBUnzzD7gXyq7HHFqtfb3sPHeAtSfunbv6vrQACpTRUzL8gQPZMmnaCtXSMarzB2FXo686Re22G11yzD2s",
+  "memo": "scienceseal:v1|A|18e5fb93cf0496fe75bc6de08272e669|2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a|integrity_verified|317e4ef9f3009bb4ba86dca4fa524de6f8430235d9c633c9a8f585a27d047d95",
+  "slot": 527461932,
+  "blockTime": 1795925221
+}

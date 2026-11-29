@@ -1,0 +1,28 @@
+{
+  "schema": "scienceseal.receipt.v1",
+  "kind": "commitment",
+  "network": {
+    "cluster": "devnet",
+    "chainId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+    "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+  },
+  "project": {
+    "id": "18e5fb93cf0496fe75bc6de08272e669",
+    "owner": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+    "nonce": "723795fd89e6aaf12674e5a209f2ac04",
+    "signature": "2E9FZDvYG511GvL2mHSZ8XArqvJS21zLx4dkkcFdTyEisotAYJQ3qoufE5ZUhYzecZSH3LRujUCeBJ9swdKdk6Pa",
+    "metaHash": "ffcf2144983b980b2362f9dd89927bb2c95ad4791b1a5adf9a5a3d5b906a7695",
+    "title": "SYNTHETIC: label smoothing and calibration (ScienceSeal devnet demo)",
+    "description": "Synthetic example project created by the automated ScienceSeal devnet E2E script.",
+    "metaSalt": "587738f301a5b8f17d7472a400ff8394fcb083f8c0badd47349c372dd5295a9f"
+  },
+  "type": "prediction",
+  "commitment": "e10ed80fb2ceae2fb3c14d7cef3948b9e40a4ee445242591ce8ab7c7a0c74698",
+  "prev": "247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e",
+  "amends": "247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e",
+  "author": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+  "signature": "2Cc3xfdkbVL6bksLJ361CMT7CiFJ4hQYJJ37uZn3m2MZUuq4tAmmCRzZ3kvjCfo5NNi7USyZBUiPVD4iwwTnDUfh",
+  "memo": "scienceseal:v1|C|18e5fb93cf0496fe75bc6de08272e669|prediction|e10ed80fb2ceae2fb3c14d7cef3948b9e40a4ee445242591ce8ab7c7a0c74698|247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e|247avQvDGayJuWireXD9UUoG7rbYdeAKP8bSHvPbBVZnmv4e7P9ATzXWMGdvW5fJNnuHYTzSe648d4MqRTMiPd9e",
+  "slot": 527461920,
+  "blockTime": 1795925218
+}

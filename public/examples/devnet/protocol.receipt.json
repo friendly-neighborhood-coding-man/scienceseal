@@ -1,0 +1,34 @@
+{
+  "schema": "scienceseal.receipt.v1",
+  "kind": "commitment",
+  "network": {
+    "cluster": "devnet",
+    "chainId": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+    "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+  },
+  "project": {
+    "id": "18e5fb93cf0496fe75bc6de08272e669",
+    "owner": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+    "nonce": "723795fd89e6aaf12674e5a209f2ac04",
+    "signature": "2E9FZDvYG511GvL2mHSZ8XArqvJS21zLx4dkkcFdTyEisotAYJQ3qoufE5ZUhYzecZSH3LRujUCeBJ9swdKdk6Pa",
+    "metaHash": "ffcf2144983b980b2362f9dd89927bb2c95ad4791b1a5adf9a5a3d5b906a7695",
+    "title": "SYNTHETIC: label smoothing and calibration (ScienceSeal devnet demo)",
+    "description": "Synthetic example project created by the automated ScienceSeal devnet E2E script.",
+    "metaSalt": "587738f301a5b8f17d7472a400ff8394fcb083f8c0badd47349c372dd5295a9f"
+  },
+  "type": "protocol",
+  "commitment": "958584ac299aac8456025673b5b98dfb74fb8b5fe96d4c202f8b8570a00156e0",
+  "prev": null,
+  "amends": null,
+  "author": "GeBmoFu2F1cj2oRryMpJpBeUYWiAJ4ifrJUgErWFG36u",
+  "signature": "2rUAVEoRFVJC2qrbfVdtC3ZNxT7zqoEuZKv1YmtbdRoL66eNxdtLrkb8QjB6CDfiCp6PoFWyNsC9VBubB7MkD22a",
+  "memo": "scienceseal:v1|C|18e5fb93cf0496fe75bc6de08272e669|protocol|958584ac299aac8456025673b5b98dfb74fb8b5fe96d4c202f8b8570a00156e0|-|-",
+  "slot": 527461902,
+  "blockTime": 1795925213,
+  "opening": {
+    "artifactSha256": "933d558df7f94607f986c503d9274806daf4470b5c8833640586ca876bd1736b",
+    "salt": "8db4de22a48ebbb7901d0381ccd7425d4752967aa29c97e1fafc346ecfea05d3",
+    "byteLength": 599,
+    "fileName": "protocol.md"
+  }
+}
