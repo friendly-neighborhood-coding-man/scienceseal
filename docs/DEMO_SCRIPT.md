@@ -1,0 +1,15 @@
+# Demo video script (≤ 3:00)
+
+Setup: deployed app (or `npm run dev`), Phantom set to Devnet with test SOL (researcher), a second Phantom account (reviewer), `examples/synthetic/protocol.md`. Record at 1280×720, browser zoom 110%.
+
+| Time | Screen | Narration |
+|---|---|---|
+| 0:00–0:25 | Overview page | "A lab says it fixed its predictions before evaluating on held-out data. How would a reviewer check that the file they're shown today is the one fixed back then, and not quietly edited? ScienceSeal makes that checkable, without publishing confidential research." |
+| 0:25–1:05 | Create a commitment → connect Phantom → create project "SYNTHETIC: label smoothing" → type *Experimental protocol* → choose `protocol.md` → Seal → approve in Phantom → "Sealed ✔" → download FULL and public receipts | "The file is hashed in my browser with a secret random salt; only that fingerprint goes into a Solana devnet transaction signed by my wallet, using Solana's standard Memo program, no custom contract and no token. I get a public receipt I can share now, and a full receipt I keep until I disclose." |
+| 1:05–1:40 | Verify evidence → choose `protocol.md` + full receipt + paste my wallet → Verify → **Verified** (open checks) → edit one line of the file, verify again → **Artifact mismatch** | "A reviewer re-hashes the file locally and reads the transaction straight from a devnet node: right network, finalized, correct signer, payload matches. Change one word and it fails. If the network is down it says 'verification unavailable', never 'tampered'." |
+| 1:40–2:10 | Switch Phantom account → Reviewer attestation → paste commitment signature → *Artifact integrity independently verified* + report file → sign | "An independent reviewer signs a typed statement about that exact commitment. ScienceSeal proves who said what, about which record, and when. It doesn't prove the reviewer is right, and if the author attests to their own work, it's labelled self-attestation." |
+| 2:10–2:35 | Research timeline → project ID → protocol, prediction, correction (original still visible, marked "corrected later"), attestation; click an explorer link; show receipt JSON | "The timeline is rebuilt from the chain, not from our database; we don't have one. Corrections are new records, so nothing disappears. The receipt holds everything needed to verify even if ScienceSeal goes away." |
+| 2:35–2:55 | Developer docs → CLI snippet; terminal `scienceseal verify … → VERIFIED` | "AI research agents can seal predictions before they touch held-out labels, using the CLI and an agent skill. Limits: this is devnet, a wallet isn't a real-world identity, and nobody can prove that unsealed experiments don't exist. But what *is* disclosed becomes verifiable." |
+| 2:55–3:00 | Tagline | "ScienceSeal: science should be verifiable, not just believable." |
+
+Recording option (automated, no narration): `npx playwright test --trace off` with `video: 'on'` in `playwright.config.ts` produces `test-results/**/video.webm` of the real-devnet E2E flow, which can be voiced over.
