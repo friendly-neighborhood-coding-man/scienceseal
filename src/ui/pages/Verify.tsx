@@ -71,7 +71,7 @@ export function Verify() {
       const k = (() => { try { return parseReceipt(receiptText).kind; } catch { return "commitment"; } })();
       const r =
         k === "attestation"
-          ? await verifyAttestation(receiptText, rpc, { expectedReviewer: expected.trim() || undefined, report })
+          ? await verifyAttestation(receiptText, rpc, { expectedReviewer: expected.trim() || undefined, report: report ?? artifact })
           : await verifyCommitment(receiptText, artifact, rpc, { expectedAuthor: expected.trim() || undefined });
       setResult(r);
     } finally {
@@ -110,20 +110,21 @@ export function Verify() {
           testId="verify-artifact"
           onFile={async (f) => {
             const b = f ? await readFile(f) : null;
+            setResult(null);
             if (kind === "attestation") setReport(b);
             else { setArtifact(b); setArtifactName(f?.name ?? ""); }
           }}
         />
         {artifactName && kind !== "attestation" && <p className="muted">Artifact: {artifactName}</p>}
-        <FilePick label="2 · Its receipt (.json)" accept=".json,application/json" testId="verify-receipt" onFile={async (f) => setReceiptText(f ? new TextDecoder().decode(await readFile(f)) : "")} />
+        <FilePick label="2 · Its receipt (.json)" accept=".json,application/json" testId="verify-receipt" onFile={async (f) => { setResult(null); setReceiptText(f ? new TextDecoder().decode(await readFile(f)) : ""); }} />
         <label>
           …or paste the receipt JSON
-          <textarea rows={4} value={receiptText} onChange={(e) => { setReceiptText(e.target.value); setSim(null); }} className="mono" data-testid="receipt-text" />
+          <textarea rows={4} value={receiptText} onChange={(e) => { setReceiptText(e.target.value); setSim(null); setResult(null); }} className="mono" data-testid="receipt-text" />
         </label>
         {kind && <p className="muted">Detected a {kind} receipt.</p>}
         <label>
           3 · Wallet you expect the {kind === "attestation" ? "reviewer" : "researcher"} to use (recommended)
-          <input value={expected} onChange={(e) => setExpected(e.target.value)} className="mono" placeholder="from the paper, lab website, or ORCID profile" />
+          <input value={expected} onChange={(e) => { setExpected(e.target.value); setResult(null); }} className="mono" placeholder="from the paper, lab website, or ORCID profile" />
         </label>
         <Help>Without this, the verifier can only confirm that <i>some</i> wallet sealed the file: the one named in the receipt. Get the researcher's wallet address from a source you trust.</Help>
         <button className="primary" onClick={run} disabled={busy || !receiptText} data-testid="verify">{busy ? "Verifying…" : "Verify"}</button>
