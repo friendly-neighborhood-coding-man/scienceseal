@@ -19,8 +19,9 @@
 | Malicious public metadata (XSS) | React escapes all text; no `dangerouslySetInnerHTML`; explorer links built from validated base58 only. | — |
 | Low-entropy guessing ("A > B") | 256-bit secret salt; public receipt omits salt and artifact hash. | Once the full receipt is shared, guessing is possible (by design: that is disclosure). |
 | Misleading reviewer attestations | Attestations are typed statements, verified only as "this wallet said this about that commitment"; self-attestation detected and labelled; UI states it is not proof of correctness. | Sybil reviewers (many wallets of one person) are not detectable without identity. |
-| Spam at the project index address | Anyone can write there; non-owner commitments and dangling attestations are marked "not trusted". | Large spam volumes could push real records past the 200-record page (warned). |
-| Front-running a project id | Ids are random and only published after the `P` record finalizes; earliest `P` defines owner; verifier can pin the owner. | — |
+| Spam at the project index address | Anyone can write there; ownership is derived, not first-come; non-owner commitments and dangling attestations are marked "not trusted"; history is paginated; unreadable records are counted and reported. | Very large spam volumes (>5000) stop pagination (warned) and slow loading. |
+| Project squatting / front-running a project id | Project id = H(owner key, nonce); verifier and timeline accept only the `P` record whose signer derives the id (found by independent review, fixed). | — |
+| Attesting a record that a stranger wrote into a project | Attestation verification requires the target to be signed by the project owner (owner bound to id). | — |
 | Researcher inspects results before sealing | Not preventable by cryptography. Stated prominently in UI and docs. | Inherent. |
 | Devnet data loss / resets | Disclosed everywhere; receipts contain everything needed to re-check if any archive retains the tx. | Inherent to devnet. Production would need mainnet + an independent anchor (e.g., OpenTimestamps). |
 | Key compromise | Out of scope; a compromised key can create new records but cannot alter or backdate existing ones. | — |
@@ -29,5 +30,9 @@
 ## Privacy
 - Artifacts never leave the device in the web app or CLI. Only the commitment digest, project id, type and links are public.
 - The commitment **type** and **timing** are public metadata (e.g., "a prediction was sealed on date X").
-- Optional public project title/description are public if the researcher chooses; otherwise only their hash is.
-- The web app stores receipts in `localStorage` for convenience; the full receipt there contains the salt.
+- Project title/description are private by default (only a salted hash is on-chain); public only if the researcher opts in. Private labels are stripped from public receipts.
+- Review report hashes are unsalted: a very short report could be guessed from its hash.
+- The web app stores receipts in `localStorage` for convenience; the full receipt there contains the salt. A "Forget local data" button clears it.
+
+## Independent review
+A separate reviewer agent (fresh context, no access to the author's reasoning) reviewed the code on 2026-11-29 and found 3 critical issues (project squatting, attestations of non-owner records, spam takeover of timeline ownership) and 8 important ones. All critical issues and I-1…I-7 were fixed with regression tests (`tests/core.test.ts`, "review findings"). Not fixed: single-RPC trust (I-7 partially: RPC shown and switchable), devnet durability (I-8, documented), unsalted report hash, `prev` derived from local order.
