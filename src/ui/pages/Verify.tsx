@@ -18,6 +18,7 @@ export function Verify() {
   const [result, setResult] = useState<VerificationReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [exampleWallet, setExampleWallet] = useState("");
 
   let kind: string | null = null;
   try {
@@ -30,7 +31,8 @@ export function Verify() {
     setResult(null);
     setNote("");
     try {
-      const [a, r] = await Promise.all([fetch(EX + "protocol.md"), fetch(EX + "protocol.receipt.json")]);
+      const [a, r, w] = await Promise.all([fetch(EX + "protocol.md"), fetch(EX + "protocol.receipt.json"), fetch(EX + "RESEARCHER_WALLET.txt")]);
+      if (w.ok) setExampleWallet((await w.text()).trim());
       if (!a.ok || !r.ok) throw new Error("example files not found in this deployment");
       let bytes = new Uint8Array(await a.arrayBuffer());
       if (tampered) bytes = new Uint8Array([...bytes, ...utf8("\n- (edited after the fact) primary metric changed to accuracy\n")]);
@@ -38,8 +40,8 @@ export function Verify() {
       setArtifactName(tampered ? "protocol.md (MODIFIED after sealing)" : "protocol.md (original)");
       const text = await r.text();
       setReceiptText(text);
-      setExpected(JSON.parse(text).author);
-      setNote("Loaded a SYNTHETIC research example that was sealed on the real Solana devnet. Press Verify.");
+      setExpected("");
+      setNote("Loaded a SYNTHETIC research example that was sealed on the real Solana devnet. In real use you'd get the researcher's wallet from their paper or lab page; for this example it is published below. Press Verify.");
     } catch (e) {
       setNote(`Could not load the example: ${(e as Error).message}`);
     }
@@ -73,6 +75,12 @@ export function Verify() {
         <button onClick={() => loadExample(false)} data-testid="example-original">Original protocol</button>{" "}
         <button onClick={() => loadExample(true)} data-testid="example-tampered">Same protocol, edited after sealing</button>
         {note && <p className="muted">{note}</p>}
+        {note && exampleWallet && (
+          <p className="muted">
+            Example researcher wallet (as "published by the lab"): <span className="mono">{exampleWallet}</span>{" "}
+            <button className="link" onClick={() => setExpected(exampleWallet)}>use it</button>
+          </p>
+        )}
       </section>
       <section className="card grid">
         <FilePick
@@ -102,7 +110,7 @@ export function Verify() {
       <section className="card">
         <h3>What the results mean</h3>
         <ul className="legend">
-          <li><b>Verified</b>: the file is byte-identical to what was sealed, and the record is finalized on devnet, signed by the stated wallet.</li>
+          <li><b>Verified</b>: the file is byte-identical to what was sealed, and the record is finalized on devnet, signed by the stated wallet. Read the warnings under it (e.g. identity not confirmed, later corrections). <b>Record verified (no file checked)</b> means only the on-chain record was checked.</li>
           <li><b>Artifact mismatch</b>: the file differs from the one that was sealed (even by one byte).</li>
           <li><b>Invalid or inconsistent receipt</b>: the receipt is malformed, forged, or does not match what is on-chain.</li>
           <li><b>Transaction not found</b>: this RPC has no such transaction (devnet history can be pruned; try another RPC).</li>

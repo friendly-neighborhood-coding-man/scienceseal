@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   NETWORKS, JsonRpcReader, buildRecordTx, sendAndFinalize, prepareProject, prepareCommitment, makeCommitmentReceipt,
-  prepareAttestation, makeAttestationReceipt, verifyCommitment, verifyAttestation, buildTimeline, explorerTxUrl, toPublicReceipt,
+  prepareAttestation, makeAttestationReceipt, verifyCommitment, verifyAttestation, buildTimeline, explorerTxUrl, toPublicReceipt, makeProjectRef,
   type ProjectRef, type CommitmentType,
 } from "../src/core";
 
@@ -70,9 +70,9 @@ async function main() {
 
   const title = "SYNTHETIC: label smoothing and calibration (ScienceSeal devnet demo)";
   const description = "Synthetic example project created by the automated ScienceSeal devnet E2E script.";
-  const pp = await prepareProject({ title, description });
+  const pp = await prepareProject({ owner: researcher.publicKey.toBase58(), title, description });
   const p = await record(researcher, pp.id, pp.memo);
-  const project: ProjectRef = { id: pp.id, owner: researcher.publicKey.toBase58(), signature: p.sig, metaHash: pp.metaHash, title, description };
+  const project: ProjectRef = makeProjectRef(pp, researcher.publicKey.toBase58(), p.sig, true);
 
   const receipts: Record<string, unknown> = {};
   async function commit(name: string, file: string, type: CommitmentType, prev: string | null, amends: string | null) {
@@ -104,7 +104,7 @@ async function main() {
   const report = readFileSync("examples/synthetic/review-report.md");
   const pa = await prepareAttestation({ projectId: pp.id, target: protocol.receipt.signature, verdict: "integrity_verified", report });
   const a = await record(reviewer, pp.id, pa.memo);
-  const att = makeAttestationReceipt({ projectId: pp.id, target: protocol.receipt.signature, verdict: "integrity_verified", reportSha256: pa.reportSha256, memo: pa.memo, reviewer: reviewer.publicKey.toBase58(), signature: a.sig, slot: a.slot, blockTime: a.blockTime });
+  const att = makeAttestationReceipt({ projectId: pp.id, projectOwner: project.owner, projectNonce: pp.nonce, target: protocol.receipt.signature, verdict: "integrity_verified", reportSha256: pa.reportSha256, memo: pa.memo, reviewer: reviewer.publicKey.toBase58(), signature: a.sig, slot: a.slot, blockTime: a.blockTime });
   writeFileSync(join(out, "attestation.receipt.json"), JSON.stringify(att, null, 2));
   const va = await verifyAttestation(att, reader, { expectedReviewer: reviewer.publicKey.toBase58(), report });
   results.verify_attestation = va;
@@ -113,7 +113,7 @@ async function main() {
   // Self-attestation by the researcher, to demonstrate that it is flagged.
   const ps = await prepareAttestation({ projectId: pp.id, target: corrected.receipt.signature, verdict: "replication_succeeded" });
   const s = await record(researcher, pp.id, ps.memo);
-  const selfAtt = makeAttestationReceipt({ projectId: pp.id, target: corrected.receipt.signature, verdict: "replication_succeeded", reportSha256: null, memo: ps.memo, reviewer: project.owner, signature: s.sig, slot: s.slot, blockTime: s.blockTime });
+  const selfAtt = makeAttestationReceipt({ projectId: pp.id, projectOwner: project.owner, projectNonce: pp.nonce, target: corrected.receipt.signature, verdict: "replication_succeeded", reportSha256: null, memo: ps.memo, reviewer: project.owner, signature: s.sig, slot: s.slot, blockTime: s.blockTime });
   writeFileSync(join(out, "self-attestation.receipt.json"), JSON.stringify(selfAtt, null, 2));
   const vs = await verifyAttestation(selfAtt, reader);
   results.verify_self_attestation = vs;

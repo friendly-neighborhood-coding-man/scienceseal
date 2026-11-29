@@ -3,6 +3,7 @@ import { VERDICTS, VERDICT_LABELS, type Verdict } from "../../core/constants";
 import { prepareAttestation, makeAttestationReceipt } from "../../core/prepare";
 import { buildRecordTx, sendAndFinalize } from "../../core/tx";
 import { fetchRecord } from "../../core/verify";
+import { buildTimeline } from "../../core/timeline";
 import { JsonRpcReader } from "../../core/rpc";
 import { isBase58Signature } from "../../core/encoding";
 import { connection, getRpcUrl } from "../wallet";
@@ -32,6 +33,10 @@ export function Attest({ initial }: { initial: string }) {
       setStatus("Checking the target commitment on devnet…");
       const rec = await fetchRecord(new JsonRpcReader(getRpcUrl()), target.trim(), [], "target");
       if (rec.memo.kind !== "C") throw new Error("That transaction is not a ScienceSeal commitment.");
+      setStatus("Checking that the commitment belongs to its project's owner…");
+      const tl = await buildTimeline(new JsonRpcReader(getRpcUrl()), rec.memo.projectId);
+      const ev = tl.events.find((e) => e.signature === target.trim());
+      if (!tl.owner || !tl.nonce || !ev || ev.standing !== "valid") throw new Error("This record is not a valid commitment by the project's owner, so it cannot be attested.");
       const self = rec.signer === w.address;
       setSelfWarn(self);
       if (self && !confirm("You are the author of this commitment. This will be recorded and shown as a SELF-ATTESTATION, not an independent review. Continue?")) {
@@ -46,7 +51,7 @@ export function Attest({ initial }: { initial: string }) {
       const signed = await w.wallet.signTransaction(tx);
       const sig = await sendAndFinalize(conn, signed, (s) => setStatus(`Waiting for finalization (${s.startsWith("submitted") ? "submitted" : s})`));
       const t = await conn.getTransaction(sig, { commitment: "finalized", maxSupportedTransactionVersion: 0 });
-      const receipt = makeAttestationReceipt({ projectId: rec.memo.projectId, target: target.trim(), verdict, reportSha256: pa.reportSha256, memo: pa.memo, reviewer: w.address, signature: sig, slot: t?.slot, blockTime: t?.blockTime });
+      const receipt = makeAttestationReceipt({ projectId: rec.memo.projectId, projectOwner: tl.owner, projectNonce: tl.nonce, target: target.trim(), verdict, reportSha256: pa.reportSha256, memo: pa.memo, reviewer: w.address, signature: sig, slot: t?.slot, blockTime: t?.blockTime });
       setDone(receipt);
       setStatus("Attestation finalized on devnet.");
     } catch (e) {

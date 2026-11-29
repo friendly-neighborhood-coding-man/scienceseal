@@ -1,5 +1,5 @@
 import { MEMO_PROGRAM_ID, NETWORKS, PROTOCOL_TAG } from "./constants";
-import { computeCommitment, computeProjectMetaHash, parseMemo, sha256Hex, type Memo } from "./commitment";
+import { computeCommitment, computeProjectMetaHash, deriveProjectId, parseMemo, sha256Hex, type Memo } from "./commitment";
 import { fromBase58, fromUtf8 } from "./encoding";
 import { parseReceipt, ReceiptError, type AttestationReceipt, type CommitmentReceipt } from "./receipt";
 import { RpcError, type RpcTransaction, type SolanaReader } from "./rpc";
@@ -28,6 +28,14 @@ export type VerificationReport = {
   reason: string;
   checks: Check[];
   network: "solana:devnet";
+  /** "artifact": a file was checked. "record": only the on-chain record was checked (no file). */
+  scope?: "artifact" | "record";
+  /** RPC endpoint that answered. Verification trusts this node's view of the chain. */
+  rpc?: string;
+  /** Later records that correct (amend) this commitment, if any were found. */
+  supersededBy?: string[];
+  /** Notes that qualify a VERIFIED result. */
+  caveats?: string[];
   signature?: string;
   slot?: number;
   blockTime?: number | null;
@@ -62,6 +70,10 @@ export async function fetchRecord(rpc: SolanaReader, signature: string, checks: 
       st = await rpc.getSignatureStatus(signature);
     } catch (e) {
       throw new Halt("UNAVAILABLE", `Could not query ${label} transaction status: ${(e as Error).message}`);
+    }
+    if (st && st.err) {
+      checks.push({ name: `${label} transaction succeeded`, ok: false, detail: JSON.stringify(st.err) });
+      throw new Halt("INVALID_RECEIPT", `The ${label} transaction failed on-chain, so it records nothing.`);
     }
     if (st && st.confirmationStatus !== "finalized") {
       checks.push({ name: `${label} transaction finalized`, ok: null, detail: `status: ${st.confirmationStatus ?? "unknown"}` });
@@ -135,7 +147,14 @@ function finish(status: VerificationStatus, reason: string, checks: Check[], ext
 export type VerifyCommitmentOptions = {
   /** Wallet the verifier independently expects to be the researcher. Defaults to the receipt's claim (weaker). */
   expectedAuthor?: string;
+  /** Look up later corrections via the project index (default true). */
+  checkCorrections?: boolean;
 };
+
+async function buildTimelineLazy(rpc: SolanaReader, id: string, owner: string, nonce: string) {
+  const { buildTimeline } = await import("./timeline");
+  return buildTimeline(rpc, id, { expectedOwner: owner, nonce });
+}
 
 /**
  * Independently verify a commitment receipt against (optionally) the artifact bytes.
@@ -160,8 +179,13 @@ export async function verifyCommitment(
   }
   try {
     // ---- Local checks (no network) ----
-    if (r.project.title !== undefined || r.project.description !== undefined) {
-      const mh = await computeProjectMetaHash({ title: r.project.title ?? "", description: r.project.description ?? "" });
+    if ((await deriveProjectId(r.project.owner, r.project.nonce)) !== r.project.id) {
+      checks.push({ name: "Project ID belongs to owner", ok: false, detail: "" });
+      throw new Halt("INVALID_RECEIPT", "The project ID is not derived from the claimed owner's wallet (possible project squatting).");
+    }
+    checks.push({ name: "Project ID belongs to owner", ok: true, detail: "id = H(owner, nonce)" });
+    if (r.project.metaSalt !== undefined) {
+      const mh = await computeProjectMetaHash({ title: r.project.title ?? "", description: r.project.description ?? "", salt: r.project.metaSalt });
       if (mh !== r.project.metaHash) throw new Halt("INVALID_RECEIPT", "Public project title/description do not match the committed project metadata hash.");
       checks.push({ name: "Public project metadata matches hash", ok: true, detail: "" });
     }
@@ -171,7 +195,7 @@ export async function verifyCommitment(
     }
     if (r.author !== r.project.owner) throw new Halt("INVALID_RECEIPT", "Commitment author is not the project owner.");
     if (artifact) {
-      if (!r.opening) throw new Halt("INVALID_RECEIPT", "This is a public receipt without opening material (salt). The researcher must disclose the full receipt to verify an artifact.");
+      if (!r.opening) throw new Halt("INVALID_RECEIPT", "This is a PUBLIC receipt: it has no opening material (salt), so a file cannot be checked against it. Ask the researcher for the FULL receipt. (Nothing suggests forgery.)");
       const expected = await computeCommitment({ projectId: r.project.id, type: r.type, artifactSha256: r.opening.artifactSha256, salt: r.opening.salt });
       if (expected !== r.commitment) {
         checks.push({ name: "Opening reproduces commitment", ok: false, detail: "" });
@@ -203,21 +227,37 @@ export async function verifyCommitment(
     checks.push({ name: "Signed by researcher wallet", ok: true, detail: r.author });
 
     const proj = await fetchRecord(rpc, r.project.signature, checks, "project");
-    if (proj.memo.kind !== "P" || proj.memo.projectId !== r.project.id || proj.memo.metaHash !== r.project.metaHash) {
+    if (proj.memo.kind !== "P" || proj.memo.projectId !== r.project.id || proj.memo.nonce !== r.project.nonce || proj.memo.metaHash !== r.project.metaHash) {
       throw new Halt("INVALID_RECEIPT", "The project-creation transaction does not record this project id / metadata hash.");
     }
     if (proj.signer !== r.project.owner) throw new Halt("INVALID_RECEIPT", "The project was created by a different wallet than the receipt claims.");
     if (proj.slot > rec.slot) throw new Halt("INVALID_RECEIPT", "The commitment predates its project record.");
     checks.push({ name: "Project record matches", ok: true, detail: `created at slot ${proj.slot} by owner` });
 
-    const note = opts.expectedAuthor ? "" : " Note: you did not supply an expected researcher wallet, so the author identity is the receipt's own claim; confirm it out-of-band.";
+    const caveats: string[] = [];
+    if (!opts.expectedAuthor) caveats.push("Researcher identity NOT confirmed: you did not enter an expected wallet, so the author is the receipt's own claim. Get the researcher's wallet from a source you trust.");
+    let supersededBy: string[] | undefined;
+    if (opts.checkCorrections !== false) {
+      try {
+        const tl = await buildTimelineLazy(rpc, r.project.id, r.project.owner, r.project.nonce);
+        const ev = tl.events.find((e) => e.signature === r.signature);
+        supersededBy = tl.events.filter((e) => e.standing === "valid" && e.memo.kind === "C" && e.memo.amends === r.signature).map((e) => e.signature);
+        if (supersededBy.length) caveats.push(`This commitment was later CORRECTED by ${supersededBy.length} newer record(s); the original remains on record.`);
+        const siblings = tl.events.filter((e) => e.standing === "valid" && e.memo.kind === "C" && e.memo.type === r.type && e.signature !== r.signature).length;
+        if (siblings) caveats.push(`The project has ${siblings} other ${r.type.replace("_", " ")} commitment(s); see the timeline.`);
+        if (!ev) caveats.push("This record was not found in the project's indexed history (index may be incomplete).");
+        if (tl.warnings.length > 1) caveats.push("Correction check may be incomplete: " + tl.warnings.slice(1).join(" "));
+      } catch {
+        caveats.push("Could not check for later corrections (network); see the timeline.");
+      }
+    }
     return finish(
       "VERIFIED",
-      (artifact
-        ? "The artifact exactly matches a commitment recorded on Solana devnet by the stated wallet."
-        : "The commitment record exists on Solana devnet, signed by the stated wallet. No artifact was checked.") + note,
+      artifact
+        ? "The file is byte-identical to a commitment recorded on Solana devnet by the stated wallet, no later than the block time shown."
+        : "RECORD ONLY: the commitment exists on Solana devnet, signed by the stated wallet. No file was checked.",
       checks,
-      { signature: r.signature, slot: rec.slot, blockTime: rec.blockTime, projectSlot: proj.slot },
+      { signature: r.signature, slot: rec.slot, blockTime: rec.blockTime, projectSlot: proj.slot, scope: artifact ? "artifact" : "record", caveats, supersededBy, rpc: rpc.url },
     );
   } catch (e) {
     if (e instanceof Halt) return finish(e.status, e.message, checks, { signature: r.signature });
@@ -245,6 +285,7 @@ export async function verifyAttestation(
   }
   try {
     if (opts.expectedReviewer && opts.expectedReviewer !== r.reviewer) throw new Halt("INVALID_RECEIPT", "The receipt's reviewer is not the wallet you expected.");
+    if ((await deriveProjectId(r.projectOwner, r.projectNonce)) !== r.projectId) throw new Halt("INVALID_RECEIPT", "The project ID is not derived from the claimed project owner.");
     if (opts.report) {
       const h = await sha256Hex(opts.report);
       if (r.reportSha256 === null) throw new Halt("INVALID_RECEIPT", "This attestation did not commit to a review report.");
@@ -260,6 +301,10 @@ export async function verifyAttestation(
     if (target.memo.kind !== "C" || target.memo.projectId !== r.projectId) {
       throw new Halt("INVALID_RECEIPT", "The attestation's target is not a commitment of this project.");
     }
+    if (target.signer !== r.projectOwner) {
+      throw new Halt("INVALID_RECEIPT", "The attestation's target was not written by the project owner (anyone can write records that mention a project ID).");
+    }
+    checks.push({ name: "Target is the owner's commitment", ok: true, detail: target.signer });
     if (target.slot > rec.slot) throw new Halt("INVALID_RECEIPT", "The attestation predates its target commitment.");
     const self = target.signer === rec.signer;
     checks.push({
@@ -272,7 +317,8 @@ export async function verifyAttestation(
       (self ? "Authentic, but this is a SELF-ATTESTATION by the commitment's own author. " : "") +
         "This proves the reviewer wallet made this statement about this commitment. It does not prove the statement is scientifically correct.",
       checks,
-      { signature: r.signature, slot: rec.slot, blockTime: rec.blockTime, selfAttestation: self },
+      { signature: r.signature, slot: rec.slot, blockTime: rec.blockTime, selfAttestation: self, rpc: rpc.url,
+        caveats: opts.expectedReviewer ? [] : ["Reviewer identity NOT confirmed: enter the reviewer's wallet from a source you trust."] },
     );
   } catch (e) {
     if (e instanceof Halt) return finish(e.status, e.message, checks, { signature: r.signature });

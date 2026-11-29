@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { Connection, Keypair } from "@solana/web3.js";
 import {
   NETWORKS, COMMITMENT_TYPES, JsonRpcReader, sha256Hex, prepareCommitment, prepareProject, makeCommitmentReceipt, buildRecordTx, sendAndFinalize,
-  verifyCommitment, verifyAttestation, buildTimeline, parseReceipt, toPublicReceipt, isCommitmentType, explorerTxUrl, type ProjectRef,
+  verifyCommitment, verifyAttestation, buildTimeline, parseReceipt, toPublicReceipt, isCommitmentType, explorerTxUrl, makeProjectRef, isProjectId, deriveProjectId, type ProjectRef,
 } from "../src/core";
 
 const RPC = process.env.SCIENCESEAL_RPC ?? NETWORKS.devnet.defaultRpc;
@@ -26,7 +26,13 @@ const [cmd, ...rest] = process.argv.slice(2);
 const pos: string[] = [];
 const flags: Record<string, string> = {};
 for (let i = 0; i < rest.length; i++) {
-  if (rest[i].startsWith("--")) flags[rest[i].slice(2)] = rest[++i] ?? "";
+  if (rest[i].startsWith("--")) {
+    const k = rest[i].slice(2);
+    if (k === "public-meta") { flags[k] = "1"; continue; }
+    const v = rest[++i];
+    if (v === undefined || v.startsWith("--")) { console.log(JSON.stringify({ ok: false, error: `--${k} needs a value` })); process.exit(2); }
+    flags[k] = v;
+  }
   else pos.push(rest[i]);
 }
 const out = (o: unknown) => console.log(JSON.stringify(o, null, 2));
@@ -70,17 +76,26 @@ async function main() {
     }
     case "new-project": {
       const kp = keypair();
-      const pp = await prepareProject({ title: need("title"), description: flags.description ?? "" });
+      const pp = await prepareProject({ owner: kp.publicKey.toBase58(), title: need("title"), description: flags.description ?? "" });
       const r = await record(kp, pp.id, pp.memo);
-      const project: ProjectRef = { id: pp.id, owner: kp.publicKey.toBase58(), signature: r.sig, metaHash: pp.metaHash, title: flags.title, description: flags.description ?? "" };
-      if (flags.out) writeFileSync(flags.out, JSON.stringify(project, null, 2));
-      return out({ ok: true, project, explorer: explorerTxUrl(r.sig) });
+      // Title/description go into receipts only with --public-meta; otherwise keep them (and their salt) in a private file.
+      const project: ProjectRef = makeProjectRef(pp, kp.publicKey.toBase58(), r.sig, "public-meta" in flags);
+      const o = flags.out ?? "project.json";
+      writeFileSync(o, JSON.stringify(project, null, 2));
+      writeFileSync(o.replace(/\.json$/, "") + ".PRIVATE-metadata.json", JSON.stringify({ projectId: pp.id, title: pp.title, description: pp.description, metaSalt: pp.metaSalt }, null, 2));
+      return out({ ok: true, project, projectFile: o, explorer: explorerTxUrl(r.sig) });
     }
     case "seal": {
       const f = pos[0] ?? fail("usage: seal <file> --type <t> --project-file <project.json> --keypair <key.json>");
       const type = need("type");
       if (!isCommitmentType(type)) fail(`--type must be one of ${COMMITMENT_TYPES.join(", ")}`);
-      const project: ProjectRef = JSON.parse(readFileSync(need("project-file"), "utf8"));
+      let project: ProjectRef;
+      try {
+        project = JSON.parse(readFileSync(need("project-file"), "utf8"));
+      } catch {
+        return fail("could not read --project-file");
+      }
+      if (!isProjectId(project?.id) || (await deriveProjectId(project.owner, project.nonce)) !== project.id) fail("invalid --project-file");
       const kp = keypair();
       if (kp.publicKey.toBase58() !== project.owner) fail("keypair is not the project owner");
       const prev = flags.prev ?? null;

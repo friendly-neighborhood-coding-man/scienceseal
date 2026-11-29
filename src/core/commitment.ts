@@ -1,5 +1,5 @@
 import { DOMAIN, PROTOCOL_TAG, COMMITMENT_TYPES, VERDICTS, type CommitmentType, type Verdict } from "./constants";
-import { concatBytes, fromHex, lenPrefixed, randomBytes, toHex, utf8, isBase58Signature } from "./encoding";
+import { concatBytes, fromHex, fromBase58, lenPrefixed, randomBytes, toHex, utf8, isBase58Signature } from "./encoding";
 
 export async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
   const d = await globalThis.crypto.subtle.digest("SHA-256", bytes as BufferSource);
@@ -18,9 +18,22 @@ export const isCommitmentType = (s: unknown): s is CommitmentType =>
   typeof s === "string" && (COMMITMENT_TYPES as readonly string[]).includes(s);
 export const isVerdict = (s: unknown): s is Verdict => typeof s === "string" && (VERDICTS as readonly string[]).includes(s);
 
-/** 128-bit random project identifier, lowercase hex. */
-export function newProjectId(): string {
+/** 128-bit random nonce, lowercase hex. */
+export function newNonce(): string {
   return toHex(randomBytes(16));
+}
+const HEX32 = /^[0-9a-f]{32}$/;
+export const isNonce = (s: unknown): s is string => typeof s === "string" && HEX32.test(s);
+
+/**
+ * projectId = first 16 bytes of SHA-256("scienceseal:v1:project-id" || 0x00 || ownerPubkey[32] || nonce[16]).
+ * The id is bound to its owner's key: nobody else can create a valid project record for someone else's id.
+ */
+export async function deriveProjectId(ownerBase58: string, nonce: string): Promise<string> {
+  if (!isNonce(nonce)) throw new Error("invalid project nonce");
+  const owner = fromBase58(ownerBase58);
+  if (owner.length !== 32) throw new Error("invalid owner");
+  return (await sha256Hex(concatBytes(utf8(DOMAIN.projectId), new Uint8Array([0]), owner, fromHex(nonce)))).slice(0, 32);
 }
 /** 256-bit random salt, lowercase hex. Protects low-entropy artifacts from guessing attacks. */
 export function newSalt(): string {
@@ -53,10 +66,11 @@ export async function computeCommitment(args: {
   return sha256Hex(pre);
 }
 
-/** Hash of the project's metadata, so a (possibly confidential) title is bound without being published. */
-export async function computeProjectMetaHash(meta: { title: string; description: string }): Promise<string> {
+/** Salted hash of the project's metadata, so a (possibly confidential) title is bound without being published or guessable. */
+export async function computeProjectMetaHash(meta: { title: string; description: string; salt: string }): Promise<string> {
+  if (!isHex64(meta.salt)) throw new Error("invalid metadata salt");
   return sha256Hex(
-    concatBytes(utf8(DOMAIN.projectMeta), new Uint8Array([0]), lenPrefixed(utf8(meta.title)), lenPrefixed(utf8(meta.description))),
+    concatBytes(utf8(DOMAIN.projectMeta), new Uint8Array([0]), lenPrefixed(utf8(meta.title)), lenPrefixed(utf8(meta.description)), fromHex(meta.salt)),
   );
 }
 
@@ -69,7 +83,7 @@ export async function projectTagBytes(projectId: string): Promise<Uint8Array> {
 // ---------------- Memo payloads ----------------
 // Pipe-separated UTF-8, fixed field order, every field strictly validated. "-" means "none".
 
-export type ProjectMemo = { kind: "P"; projectId: string; metaHash: string };
+export type ProjectMemo = { kind: "P"; projectId: string; nonce: string; metaHash: string };
 export type CommitmentMemo = {
   kind: "C";
   projectId: string;
@@ -92,8 +106,8 @@ const opt = (s: string | null) => (s === null ? "-" : s);
 export function encodeMemo(m: Memo): string {
   switch (m.kind) {
     case "P":
-      if (!isProjectId(m.projectId) || !isHex64(m.metaHash)) throw new Error("invalid project memo");
-      return [PROTOCOL_TAG, "P", m.projectId, m.metaHash].join("|");
+      if (!isProjectId(m.projectId) || !isNonce(m.nonce) || !isHex64(m.metaHash)) throw new Error("invalid project memo");
+      return [PROTOCOL_TAG, "P", m.projectId, m.nonce, m.metaHash].join("|");
     case "C":
       if (!isProjectId(m.projectId) || !isCommitmentType(m.type) || !isHex64(m.commitment)) throw new Error("invalid commitment memo");
       if (m.prev !== null && !isBase58Signature(m.prev)) throw new Error("invalid prev");
@@ -114,7 +128,7 @@ export function parseMemo(s: string): Memo | null {
   const none = (x: string) => (x === "-" ? null : x);
   try {
     let m: Memo;
-    if (f[1] === "P" && f.length === 4) m = { kind: "P", projectId: f[2], metaHash: f[3] };
+    if (f[1] === "P" && f.length === 5) m = { kind: "P", projectId: f[2], nonce: f[3], metaHash: f[4] };
     else if (f[1] === "C" && f.length === 7)
       m = { kind: "C", projectId: f[2], type: f[3] as CommitmentType, commitment: f[4], prev: none(f[5]), amends: none(f[6]) };
     else if (f[1] === "A" && f.length === 6)

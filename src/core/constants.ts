@@ -7,6 +7,7 @@ export const RECEIPT_SCHEMA = "scienceseal.receipt.v1";
 export const DOMAIN = {
   commitment: "scienceseal:v1:commitment",
   projectMeta: "scienceseal:v1:project-meta",
+  projectId: "scienceseal:v1:project-id",
   projectTag: "scienceseal:v1:project-tag",
 } as const;
 
@@ -47,11 +48,11 @@ export const VERDICTS = [
 export type Verdict = (typeof VERDICTS)[number];
 
 export const VERDICT_LABELS: Record<Verdict, string> = {
-  integrity_verified: "Artifact integrity independently verified",
-  replication_attempted: "Replication attempted",
-  replication_succeeded: "Replication reported successful",
-  replication_failed: "Replication reported unsuccessful",
-  inconclusive: "Inconclusive",
+  integrity_verified: "Reviewer states: artifact integrity checked",
+  replication_attempted: "Reviewer states: replication attempted",
+  replication_succeeded: "Reviewer reports: replication successful",
+  replication_failed: "Reviewer reports: replication unsuccessful",
+  inconclusive: "Reviewer reports: inconclusive",
 };
 
 /** Solana legacy transaction size limit (bytes). */

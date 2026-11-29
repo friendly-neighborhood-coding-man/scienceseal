@@ -47,10 +47,16 @@ export function Report({ r }: { r: VerificationReport }) {
   return (
     <section className={`report st-${r.status}`} data-testid="verify-result" aria-live="polite">
       <h3>
-        <span aria-hidden>{ICON[r.status]}</span> {STATUS_TEXT[r.status]}
+        <span aria-hidden>{ICON[r.status]}</span> {r.status === "VERIFIED" && r.scope === "record" ? "Record verified (no file checked)" : STATUS_TEXT[r.status]}
         {r.selfAttestation && <span className="badge warn">self-attestation</span>}
       </h3>
       <p>{r.reason}</p>
+      {r.caveats && r.caveats.length > 0 && (
+        <ul className="caveats">
+          {r.caveats.map((c, i) => <li key={i}>⚠ {c}</li>)}
+        </ul>
+      )}
+      {r.supersededBy?.map((s) => <p key={s} className="muted">Corrected by: <Tx sig={s} /></p>)}
       {r.signature && (
         <p className="muted">
           Transaction: <Tx sig={r.signature} />
@@ -58,6 +64,7 @@ export function Report({ r }: { r: VerificationReport }) {
           {r.blockTime ? <> · block time {new Date(r.blockTime * 1000).toISOString()} (validator-estimated)</> : null}
         </p>
       )}
+      {r.rpc && <p className="muted small">Read from RPC: <span className="mono">{r.rpc}</span> (you can change it at the bottom of the page and re-check).</p>}
       <details>
         <summary>Checks performed ({r.checks.length})</summary>
         <ul className="checks">

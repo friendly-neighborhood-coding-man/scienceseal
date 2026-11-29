@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeCommitment, encodeMemo, parseMemo, sha256Hex, prepareProject, prepareCommitment, makeCommitmentReceipt,
   prepareAttestation, makeAttestationReceipt, parseReceipt, toPublicReceipt, verifyCommitment, verifyAttestation,
-  buildTimeline, projectTagAddress, NETWORKS, utf8, type ProjectRef, type CommitmentType,
+  buildTimeline, projectTagAddress, NETWORKS, utf8, makeProjectRef, deriveProjectId, type ProjectRef, type CommitmentType,
 } from "../src/core";
 import { MockReader, fakeSig, memoTx, wallet } from "./helpers";
 
@@ -70,10 +70,10 @@ describe("memo format", () => {
 async function scenario(type: CommitmentType = "protocol") {
   const rpc = new MockReader();
   const owner = wallet();
-  const pp = await prepareProject({ title: "Synthetic", description: "" });
+  const pp = await prepareProject({ owner, title: "Synthetic", description: "" });
   const projectSig = fakeSig();
   rpc.add(memoTx(projectSig, owner, pp.memo, 100), await projectTagAddress(pp.id));
-  const project: ProjectRef = { id: pp.id, owner, signature: projectSig, metaHash: pp.metaHash, title: "Synthetic", description: "" };
+  const project: ProjectRef = makeProjectRef(pp, owner, projectSig, true);
   const artifact = utf8("SYNTHETIC protocol v1\n");
   const prep = await prepareCommitment({ projectId: pp.id, type, artifact });
   const sig = fakeSig();
@@ -117,7 +117,7 @@ describe("verifyCommitment", () => {
     const forged = { ...s.receipt, author: impostor, project: { ...s.project, owner: impostor } };
     const r = await verifyCommitment(forged, s.artifact, s.rpc);
     expect(r.status).toBe("INVALID_RECEIPT");
-    expect(r.reason).toMatch(/different wallet/);
+    expect(r.reason).toMatch(/different wallet|not derived/);
   });
   it("rejects an incorrect project identifier", async () => {
     const s = await scenario();
@@ -188,8 +188,11 @@ describe("verifyCommitment", () => {
     const pub = toPublicReceipt(s.receipt);
     expect(JSON.stringify(pub)).not.toContain(s.prep.salt);
     expect(JSON.stringify(pub)).not.toContain(s.prep.artifactSha256);
+    expect(JSON.stringify(toPublicReceipt({ ...s.receipt, label: "secret-label" }))).not.toContain("secret-label");
     expect((await verifyCommitment(pub, s.artifact, s.rpc)).status).toBe("INVALID_RECEIPT");
-    expect((await verifyCommitment(pub, null, s.rpc)).status).toBe("VERIFIED");
+    const rec = await verifyCommitment(pub, null, s.rpc);
+    expect(rec.status).toBe("VERIFIED");
+    expect(rec.scope).toBe("record");
   });
   it("export → JSON → re-import preserves verifiability", async () => {
     const s = await scenario();
@@ -205,7 +208,7 @@ describe("reviewer attestations", () => {
     const pa = await prepareAttestation({ projectId: s.pp.id, target: s.sig, verdict, report });
     const sig = fakeSig();
     s.rpc.add(memoTx(sig, reviewer, pa.memo, 300), await projectTagAddress(s.pp.id));
-    return makeAttestationReceipt({ projectId: s.pp.id, target: s.sig, verdict, reportSha256: pa.reportSha256, memo: pa.memo, reviewer, signature: sig });
+    return makeAttestationReceipt({ projectId: s.pp.id, projectOwner: s.owner, projectNonce: s.pp.nonce, target: s.sig, verdict, reportSha256: pa.reportSha256, memo: pa.memo, reviewer, signature: sig });
   }
   it("verifies an independent attestation and its report hash", async () => {
     const s = await scenario();
@@ -270,5 +273,89 @@ describe("timeline", () => {
     s.rpc.genesis = "x";
     await expect(buildTimeline(s.rpc, s.pp.id)).rejects.toThrow();
     expect(NETWORKS.devnet.cluster).toBe("devnet");
+  });
+});
+
+describe("review findings (regressions)", () => {
+  it("C-2: project squatting with the victim's id is rejected", async () => {
+    const s = await scenario();
+    const mallory = wallet();
+    // Mallory posts a P record claiming the victim's id + metaHash, then seals her own file.
+    const squatSig = fakeSig();
+    const squatMemo = encodeMemo({ kind: "P", projectId: s.pp.id, nonce: s.pp.nonce, metaHash: s.pp.metaHash });
+    s.rpc.add(memoTx(squatSig, mallory, squatMemo, 150), await projectTagAddress(s.pp.id));
+    const prep = await prepareCommitment({ projectId: s.pp.id, type: "protocol", artifact: utf8("mallory") });
+    const sig = fakeSig();
+    s.rpc.add(memoTx(sig, mallory, prep.memo, 160), await projectTagAddress(s.pp.id));
+    const forged = makeCommitmentReceipt({ project: { ...s.project, owner: mallory, signature: squatSig }, type: "protocol", prepared: prep, prev: null, amends: null, author: mallory, signature: sig });
+    const r = await verifyCommitment(forged, utf8("mallory"), s.rpc);
+    expect(r.status).toBe("INVALID_RECEIPT");
+    expect(r.reason).toMatch(/squatting|derived/);
+    const tl = await buildTimeline(s.rpc, s.pp.id);
+    expect(tl.owner).toBe(s.owner);
+    expect(tl.events.find((e) => e.signature === sig)!.standing).toBe("ignored");
+  });
+  it("C-1: attestation of a commitment written into the project by a non-owner is rejected", async () => {
+    const s = await scenario();
+    const m1 = wallet();
+    const m2 = wallet();
+    const prep = await prepareCommitment({ projectId: s.pp.id, type: "result", artifact: utf8("fake") });
+    const fakeC = fakeSig();
+    s.rpc.add(memoTx(fakeC, m1, prep.memo, 250), await projectTagAddress(s.pp.id));
+    const pa = await prepareAttestation({ projectId: s.pp.id, target: fakeC, verdict: "integrity_verified" });
+    const aSig = fakeSig();
+    s.rpc.add(memoTx(aSig, m2, pa.memo, 260));
+    const rcpt = makeAttestationReceipt({ projectId: s.pp.id, projectOwner: s.owner, projectNonce: s.pp.nonce, target: fakeC, verdict: "integrity_verified", reportSha256: null, memo: pa.memo, reviewer: m2, signature: aSig });
+    expect((await verifyAttestation(rcpt, s.rpc)).status).toBe("INVALID_RECEIPT");
+    const lying = { ...rcpt, projectOwner: m1 };
+    expect((await verifyAttestation(lying, s.rpc)).status).toBe("INVALID_RECEIPT");
+  });
+  it("C-3: timeline owner cannot be taken over by spam placed before or after the genuine record", async () => {
+    const s = await scenario();
+    const tag = await projectTagAddress(s.pp.id);
+    const mallory = wallet();
+    // Mallory's project record in an EARLIER slot than the genuine one.
+    s.rpc.add(memoTx(fakeSig(), mallory, encodeMemo({ kind: "P", projectId: s.pp.id, nonce: "1".repeat(32), metaHash: "0".repeat(64) }), 50), tag);
+    const tl = await buildTimeline(s.rpc, s.pp.id);
+    expect(tl.owner).toBe(s.owner);
+    expect(tl.events.filter((e) => e.role === "project" && e.standing === "valid")).toHaveLength(1);
+  });
+  it("I-1: network failures while reading the index are surfaced, not silently dropped", async () => {
+    const s = await scenario();
+    const tag = await projectTagAddress(s.pp.id);
+    s.rpc.byAddress.set(tag, [...s.rpc.byAddress.get(tag)!, fakeSig()]); // listed but unreadable
+    const tl = await buildTimeline(s.rpc, s.pp.id);
+    expect(tl.fetchFailures).toBe(1);
+    expect(tl.warnings.join(" ")).toMatch(/could not be read/);
+  });
+  it("I-3: a VERIFIED result reports later corrections", async () => {
+    const s = await scenario();
+    const fix = await prepareCommitment({ projectId: s.pp.id, type: "protocol", artifact: utf8("v2"), prev: s.sig, amends: s.sig });
+    const fixSig = fakeSig();
+    s.rpc.add(memoTx(fixSig, s.owner, fix.memo, 300), await projectTagAddress(s.pp.id));
+    const r = await verifyCommitment(s.receipt, s.artifact, s.rpc, { expectedAuthor: s.owner });
+    expect(r.status).toBe("VERIFIED");
+    expect(r.supersededBy).toEqual([fixSig]);
+    expect(r.caveats!.join(" ")).toMatch(/CORRECTED/);
+  });
+  it("I-4: missing expected author is flagged as a caveat", async () => {
+    const s = await scenario();
+    const r = await verifyCommitment(s.receipt, s.artifact, s.rpc);
+    expect(r.caveats!.join(" ")).toMatch(/identity NOT confirmed/);
+  });
+  it("I-6: project metadata hash is salted (title guessing does not work without the salt)", async () => {
+    const s = await scenario();
+    const forged = { ...s.receipt, project: { ...s.project, metaSalt: "0".repeat(64) } };
+    expect((await verifyCommitment(forged, s.artifact, s.rpc)).status).toBe("INVALID_RECEIPT");
+  });
+  it("failed-but-unfinalized transactions are INVALID, not PENDING", async () => {
+    const s = await scenario();
+    s.rpc.txs.delete(s.sig);
+    s.rpc.statuses.set(s.sig, { slot: 200, confirmationStatus: "confirmed", err: { InstructionError: [0, "x"] } });
+    expect((await verifyCommitment(s.receipt, s.artifact, s.rpc)).status).toBe("INVALID_RECEIPT");
+  });
+  it("project ids are bound to owners", async () => {
+    const a = wallet();
+    expect(await deriveProjectId(a, "1".repeat(32))).not.toBe(await deriveProjectId(wallet(), "1".repeat(32)));
   });
 });

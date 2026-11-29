@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { COMMITMENT_TYPES, COMMITMENT_TYPE_LABELS, MAX_ARTIFACT_BYTES, type CommitmentType } from "../../core/constants";
-import { prepareCommitment, prepareProject, makeCommitmentReceipt } from "../../core/prepare";
+import { prepareCommitment, prepareProject, makeCommitmentReceipt, makeProjectRef } from "../../core/prepare";
 import { buildRecordTx, sendAndFinalize } from "../../core/tx";
 import { parseReceipt, toPublicReceipt, type CommitmentReceipt } from "../../core/receipt";
 import { utf8 } from "../../core/encoding";
@@ -28,7 +28,7 @@ export function Seal() {
   const [pid, setPid] = useState<string>(projects[0]?.project.id ?? "");
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const [publicMeta, setPublicMeta] = useState(true);
+  const [publicMeta, setPublicMeta] = useState(false);
   const [type, setType] = useState<CommitmentType>("protocol");
   const [mode, setMode] = useState<"text" | "file">("text");
   const [text, setText] = useState("");
@@ -50,14 +50,14 @@ export function Seal() {
     if (!title.trim()) return setError("Give the project a title.");
     setBusy(true);
     try {
-      const pp = await prepareProject({ title: title.trim(), description: desc.trim() });
+      const pp = await prepareProject({ owner: w.address, title: title.trim(), description: desc.trim() });
       const r = await record(w.wallet, w.address, pp.id, pp.memo, setStatus);
-      const project = { id: pp.id, owner: w.address, signature: r.sig, metaHash: pp.metaHash, ...(publicMeta ? { title: title.trim(), description: desc.trim() } : {}) };
+      const project = makeProjectRef(pp, w.address, r.sig, publicMeta);
       upsertProject({ project, receipts: [], attestations: [] });
       refresh();
       setPid(pp.id);
       setStatus(`Project created and finalized on devnet.`);
-      if (!publicMeta) download(`project-${pp.id}-PRIVATE-metadata.json`, { projectId: pp.id, title: title.trim(), description: desc.trim(), note: "Private: reveals the title bound by metaHash" });
+      if (!publicMeta) download(`project-${pp.id}-PRIVATE-metadata.json`, { projectId: pp.id, title: pp.title, description: pp.description, metaSalt: pp.metaSalt, note: "Private: opens the title bound by metaHash" });
     } catch (e) {
       setError((e as Error).message);
       setStatus("");
@@ -156,7 +156,7 @@ export function Seal() {
           <div className="grid">
             <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Label smoothing and calibration (pilot)" data-testid="project-title" /></label>
             <label>Public description (optional)<textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={2} /></label>
-            <label className="check"><input type="checkbox" checked={publicMeta} onChange={(e) => setPublicMeta(e.target.checked)} /> Include title/description in receipts (otherwise only their hash is bound)</label>
+            <label className="check"><input type="checkbox" checked={publicMeta} onChange={(e) => setPublicMeta(e.target.checked)} /> Make title/description public in receipts (default: private; only a salted hash is on-chain and you get a private file to reveal it later)</label>
             <button className="primary" disabled={busy} onClick={createProject} data-testid="create-project">Create project on devnet</button>
           </div>
         )}
@@ -202,7 +202,7 @@ export function Seal() {
                 </select>
               </label>
             )}
-            <label>Private label for your own list (optional, not on-chain)<input value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+            <label>Private label for your own list (optional; never on-chain, removed from public receipts)<input value={label} onChange={(e) => setLabel(e.target.value)} /></label>
             <button className="primary" disabled={busy || !!ownerMismatch} onClick={seal} data-testid="seal">Seal on Solana devnet</button>
           </div>
         </section>
@@ -217,7 +217,7 @@ export function Seal() {
             <button className="primary" onClick={() => download(`${last.type}-${last.signature.slice(0, 8)}.FULL-receipt.json`, last)}>Download FULL receipt (private: contains salt)</button>
             <button onClick={() => download(`${last.type}-${last.signature.slice(0, 8)}.public-receipt.json`, toPublicReceipt(last))}>Download public receipt</button>
           </div>
-          <Help>Keep the full receipt and the exact file together. Anyone holding both can verify, even if ScienceSeal disappears. Publishing the public receipt reveals only that a commitment exists.</Help>
+          <Help>Keep the full receipt and the exact file together. Anyone holding both can verify, even if ScienceSeal disappears. The public receipt omits the salt and file fingerprint; it still reveals the project ID, commitment type, time and wallet.</Help>
         </section>
       )}
       {current && current.receipts.length > 0 && (
@@ -231,7 +231,8 @@ export function Seal() {
               </li>
             ))}
           </ul>
-          <Help>Browser storage is a convenience copy only and can be cleared. Export your receipts.</Help>
+          <Help>Browser storage is a convenience copy only and contains your private salts. Export your receipts, then you can clear it.</Help>
+          <button onClick={() => { if (confirm("Delete all ScienceSeal projects and receipts stored in THIS browser? On-chain records are not affected. Make sure you exported your full receipts first.")) { localStorage.removeItem("ss.projects.v1"); refresh(); setPid(""); } }}>Forget local data</button>
         </section>
       )}
     </div>

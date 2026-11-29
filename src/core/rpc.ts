@@ -20,17 +20,18 @@ export type RpcTransaction = {
 export type SignatureStatus = { slot: number; confirmationStatus: "processed" | "confirmed" | "finalized" | null; err: unknown } | null;
 
 export interface SolanaReader {
+  url?: string;
   getGenesisHash(): Promise<string>;
   /** Returns null if the RPC has no finalized transaction with this signature. */
   getTransaction(signature: string): Promise<RpcTransaction | null>;
   getSignatureStatus(signature: string): Promise<SignatureStatus>;
-  getSignaturesForAddress(address: string, limit?: number): Promise<{ signature: string; slot: number; err: unknown }[]>;
+  getSignaturesForAddress(address: string, limit?: number, before?: string): Promise<{ signature: string; slot: number; err: unknown }[]>;
 }
 
 export class RpcError extends Error {}
 
 export class JsonRpcReader implements SolanaReader {
-  constructor(private url: string, private fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis), private timeoutMs = 20000) {}
+  constructor(public url: string, private fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis), private timeoutMs = 20000) {}
 
   private async call<T>(method: string, params: unknown[]): Promise<T> {
     const ctl = new AbortController();
@@ -73,10 +74,10 @@ export class JsonRpcReader implements SolanaReader {
     const r = await this.call<{ value: SignatureStatus[] }>("getSignatureStatuses", [[signature], { searchTransactionHistory: true }]);
     return r?.value?.[0] ?? null;
   }
-  getSignaturesForAddress(address: string, limit = 200) {
+  getSignaturesForAddress(address: string, limit = 1000, before?: string) {
     return this.call<{ signature: string; slot: number; err: unknown }[]>("getSignaturesForAddress", [
       address,
-      { limit, commitment: "finalized" },
+      { limit, commitment: "finalized", ...(before ? { before } : {}) },
     ]);
   }
 }

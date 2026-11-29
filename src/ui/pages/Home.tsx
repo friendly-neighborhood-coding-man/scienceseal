@@ -57,9 +57,9 @@ export function Home() {
         <h2>Why a blockchain instead of a database?</h2>
         <p>
           A timestamp held by a private database is only as trustworthy as whoever runs it, and records can be edited quietly. A Solana transaction is ordered by an
-          independent network, signed by your own key, and can be re-checked by anyone with any RPC node, so no single party, including us, can backdate or silently
-          replace a commitment. We use Solana's official Memo program: no custom smart contract, no token. Devnet is a test network; for durable evidence a production
-          deployment would target mainnet or anchor to additional timestamping services.
+          independent network, signed by your own key, and can be re-checked by anyone with any RPC node, so neither the researcher nor ScienceSeal can quietly
+          backdate or replace a commitment. (Verification trusts the RPC node you read from; you can switch nodes.) We use Solana's official Memo program: no custom smart contract, no token. Devnet is a test network that can be reset or pruned; for durable evidence a
+          production deployment would target mainnet and also anchor to an independent timestamping service such as OpenTimestamps.
         </p>
       </section>
     </div>

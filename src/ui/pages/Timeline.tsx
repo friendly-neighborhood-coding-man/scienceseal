@@ -45,7 +45,7 @@ export function TimelinePage({ initial }: { initial: string }) {
       {tl && (
         <section data-testid="timeline">
           <p className="muted">
-            Owner wallet <span className="mono">{tl.owner ?? "unknown"}</span> · index address{" "}
+            Owner wallet (derived from the project ID) <span className="mono">{tl.owner ?? "unknown"}</span> · index address{" "}
             <a href={explorerAddressUrl(tl.tagAddress)} target="_blank" rel="noreferrer noopener" className="mono">{tl.tagAddress.slice(0, 10)}… ↗</a> · network: Solana devnet
           </p>
           {tl.warnings.map((w, i) => <p key={i} className="warn-note">⚠ {w}</p>)}

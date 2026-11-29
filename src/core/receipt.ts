@@ -1,5 +1,5 @@
 import { NETWORKS, RECEIPT_SCHEMA, MAX_RECEIPT_BYTES, type CommitmentType, type Verdict } from "./constants";
-import { encodeMemo, isCommitmentType, isHex64, isProjectId, isVerdict } from "./commitment";
+import { encodeMemo, isCommitmentType, isHex64, isNonce, isProjectId, isVerdict } from "./commitment";
 import { isBase58PublicKey, isBase58Signature } from "./encoding";
 
 export type NetworkRef = { cluster: "devnet"; chainId: string; genesisHash: string };
@@ -7,12 +7,15 @@ export type NetworkRef = { cluster: "devnet"; chainId: string; genesisHash: stri
 export type ProjectRef = {
   id: string;
   owner: string;
+  /** Random nonce; id = H(owner, nonce), which binds the project id to its owner's key. */
+  nonce: string;
   /** Signature of the project-creation transaction. */
   signature: string;
   metaHash: string;
-  /** Optional public metadata. If present, the verifier checks it hashes to metaHash. */
+  /** Optional public metadata (opt-in). If present with metaSalt, the verifier checks it hashes to metaHash. */
   title?: string;
   description?: string;
+  metaSalt?: string;
 };
 
 /** Private opening material. Anyone holding it plus the artifact can link the artifact to the on-chain commitment. */
@@ -43,6 +46,9 @@ export type AttestationReceipt = {
   kind: "attestation";
   network: NetworkRef;
   projectId: string;
+  /** Project owner and nonce: lets the verifier check that the target was written by the project's real owner. */
+  projectOwner: string;
+  projectNonce: string;
   target: string;
   verdict: Verdict;
   reportSha256: string | null;
@@ -98,7 +104,10 @@ export function parseReceipt(input: unknown): Receipt {
     only(r, ["schema", "kind", "network", "project", "type", "commitment", "prev", "amends", "author", "signature", "memo", "slot", "blockTime", "label", "opening"], "receipt");
     const p = r.project;
     req(isObj(p), "project missing");
-    only(p, ["id", "owner", "signature", "metaHash", "title", "description"], "project");
+    only(p, ["id", "owner", "nonce", "signature", "metaHash", "title", "description", "metaSalt"], "project");
+    req(isNonce(p.nonce), "invalid project nonce");
+    req(p.metaSalt === undefined || isHex64(p.metaSalt), "invalid project metaSalt");
+    req((p.title === undefined && p.description === undefined) || p.metaSalt !== undefined, "public project metadata requires metaSalt");
     req(isProjectId(p.id), "invalid project id");
     req(isBase58PublicKey(p.owner), "invalid project owner");
     req(isBase58Signature(p.signature), "invalid project signature");
@@ -131,8 +140,9 @@ export function parseReceipt(input: unknown): Receipt {
     return r as unknown as CommitmentReceipt;
   }
   if (r.kind === "attestation") {
-    only(r, ["schema", "kind", "network", "projectId", "target", "verdict", "reportSha256", "reviewer", "signature", "memo", "slot", "blockTime"], "receipt");
+    only(r, ["schema", "kind", "network", "projectId", "projectOwner", "projectNonce", "target", "verdict", "reportSha256", "reviewer", "signature", "memo", "slot", "blockTime"], "receipt");
     req(isProjectId(r.projectId), "invalid project id");
+    req(isBase58PublicKey(r.projectOwner) && isNonce(r.projectNonce), "invalid project owner/nonce");
     req(isBase58Signature(r.target), "invalid target signature");
     req(isVerdict(r.verdict), "invalid verdict");
     req(r.reportSha256 === null || isHex64(r.reportSha256), "invalid report hash");
@@ -145,9 +155,13 @@ export function parseReceipt(input: unknown): Receipt {
   throw new ReceiptError('receipt kind must be "commitment" or "attestation"');
 }
 
-/** Public receipt: everything except the private opening (salt + artifact hash). Safe to publish before disclosure. */
+/**
+ * Public receipt: drops the private opening (salt + artifact hash) and the private label.
+ * Project title/description stay only if the researcher opted to make them public.
+ * It still reveals the project id, commitment type, timing and wallet.
+ */
 export function toPublicReceipt(r: CommitmentReceipt): CommitmentReceipt {
-  const { opening: _o, ...pub } = r;
+  const { opening: _o, label: _l, ...pub } = r;
   return pub;
 }
 
