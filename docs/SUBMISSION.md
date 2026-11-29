@@ -4,7 +4,7 @@
 - **Tagline:** Science should be verifiable, not just believable.
 - **Repository:** https://github.com/friendly-neighborhood-coding-man/scienceseal
 - **Live app:** https://friendly-neighborhood-coding-man.github.io/scienceseal/ (GitHub Pages, static, no backend)
-- **Demo video:** _TBD (script: docs/DEMO_SCRIPT.md)_
+- **Demo video:** `ScienceSeal_Demo.mp4` (2:46, 1280×720 H.264, AAC narration + burned-in English captions). Operator uploads it and pastes the public link here.
 
 ## Short description
 ScienceSeal lets researchers and AI research agents seal hypotheses, protocols, evaluation criteria, predictions and results on Solana before outcomes are known, and lets any reviewer independently verify later that a disclosed file is exactly what was sealed, when, and by which wallet, without publishing confidential data or trusting ScienceSeal.
@@ -70,3 +70,14 @@ Independent re-verification results (`docs/devnet-evidence/SUMMARY.json`):
 - `timeline`: project:valid, commitment:protocol:valid, commitment:prediction:valid(superseded), commitment:prediction:valid, attestation:valid, attestation:valid(self) | fetchFailures=0
 
 Note: during the first run, two attestation checks returned **Verification unavailable** because the public devnet RPC answered HTTP 429 (rate limit). That is the intended honest behaviour; we added retry with backoff to the RPC reader and re-verified with the results above.
+
+## Demo video (ScienceSeal_Demo.mp4)
+- 2:46, 1280×720, H.264 High / AAC 48 kHz stereo, 30 fps, about 10 MB. Narration is offline Piper TTS (LJSpeech voice, public domain); captions are burned in.
+- Recorded with Playwright against `vite preview` of commit 57c458c, the same commit deployed to GitHub Pages.
+- Each scene carries a badge: **REAL SOLANA DEVNET**, **SIMULATED · not blockchain evidence**, or **REAL CLI OUTPUT**.
+- During recording, a live seal through the UI created two new devnet transactions with the disposable test wallet. The key was never shown on screen.
+  - Project: https://explorer.solana.com/tx/2Xn2pUXdyCc1XN16DGbiEsZwrPsjn3deGwtznSvRknBEx38BwUgZiAtbPi7FiPu4hxdeXwZYV4emihXumwB3ZSxm?cluster=devnet
+  - Protocol commitment: https://explorer.solana.com/tx/rgQXeti3mnCeqww6KtcZDjinHhYDWoAwKY6Emu2n763QLp913SzT68VLWpeJpoLY8DPFkGY3mVspwuErfBnnRRS?cluster=devnet
+- The verify, attestation and timeline scenes reuse the evidence transactions listed above.
+- The explorer scene uses real Solana Explorer screenshots of the reviewer attestation. They were captured in a normal browser because the recording browser hit Explorer's bot check.
+- The CLI scene shows captured real CLI output.

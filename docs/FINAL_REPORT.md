@@ -1,6 +1,6 @@
 # ScienceSeal: final operator report (2026-11-29 ~04:20 UTC)
 
-**Status: READY_PENDING_VIDEO.** The repo is public, the app is live and verified against real devnet, and all tests pass. The demo video has not been recorded yet.
+**Status: READY_FOR_OPERATOR_SUBMISSION.** The repo is public, the app is live and verified against real devnet, all tests pass, and the 2:46 demo video (ScienceSeal_Demo.mp4) is recorded. The operator still needs to upload the video and submit the entry; nothing has been submitted.
 
 1. **Implemented:** salted, domain-separated commitments, with each project ID bound to its owner's key. Records go through the SPL Memo program plus a 0-lamport index transfer; there is no custom contract. Also built: a strict receipt parser, an independent verifier with six states, reviewer attestations with self-attestation flags, corrections that never erase earlier records, a timeline rebuilt from the chain, public and private receipts, a static web app, a labelled SIMULATED tutorial, a JSON CLI, and an agent SKILL.md.
 2. **Verified for real:** a devnet script run plus a re-verification run; one Playwright test that seals through the UI on devnet with a disposable wallet and then verifies; and the live GitHub Pages site verifying the bundled devnet example in a real browser.

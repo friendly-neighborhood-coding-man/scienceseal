@@ -1,6 +1,6 @@
 # Development status (resume point)
 
-Last updated: 2026-11-29 04:15 UTC
+Last updated: 2026-11-29 04:55 UTC
 
 ## Done
 - Core protocol library (`src/core`), 41 unit tests passing (mocked RPC), incl. regressions for the independent review.
@@ -10,7 +10,7 @@ Last updated: 2026-11-29 04:15 UTC
 - Docs: SPEC, THREAT_MODEL, RELATED_WORK, ARCHITECTURE, VERIFYING, AGENTS, SUBMISSION, DEMO_SCRIPT.
 
 ## Remaining (operator)
-- Record the ≤3-minute demo video (docs/DEMO_SCRIPT.md) with Phantom on devnet.
+- Demo video recorded: ScienceSeal_Demo.mp4 (2:46). It is not in git; the operator holds it. Upload it and paste the link into the submission.
 - Submit on the hackathon platform.
 
 ## Known gaps
