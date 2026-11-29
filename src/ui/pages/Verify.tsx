@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { verifyCommitment, verifyAttestation, type VerificationReport } from "../../core/verify";
+import { parseReceipt } from "../../core/receipt";
+import { JsonRpcReader } from "../../core/rpc";
+import { utf8 } from "../../core/encoding";
+import { getRpcUrl } from "../wallet";
+import { FilePick, Help, Report } from "../components";
+import { readFile } from "../store";
+
+const EX = `${import.meta.env.BASE_URL}examples/devnet/`;
+
+export function Verify() {
+  const [artifact, setArtifact] = useState<Uint8Array | null>(null);
+  const [artifactName, setArtifactName] = useState("");
+  const [receiptText, setReceiptText] = useState("");
+  const [expected, setExpected] = useState("");
+  const [report, setReport] = useState<Uint8Array | null>(null);
+  const [result, setResult] = useState<VerificationReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  let kind: string | null = null;
+  try {
+    kind = receiptText ? parseReceipt(receiptText).kind : null;
+  } catch {
+    kind = null;
+  }
+
+  async function loadExample(tampered: boolean) {
+    setResult(null);
+    setNote("");
+    try {
+      const [a, r] = await Promise.all([fetch(EX + "protocol.md"), fetch(EX + "protocol.receipt.json")]);
+      if (!a.ok || !r.ok) throw new Error("example files not found in this deployment");
+      let bytes = new Uint8Array(await a.arrayBuffer());
+      if (tampered) bytes = new Uint8Array([...bytes, ...utf8("\n- (edited after the fact) primary metric changed to accuracy\n")]);
+      setArtifact(bytes);
+      setArtifactName(tampered ? "protocol.md (MODIFIED after sealing)" : "protocol.md (original)");
+      const text = await r.text();
+      setReceiptText(text);
+      setExpected(JSON.parse(text).author);
+      setNote("Loaded a SYNTHETIC research example that was sealed on the real Solana devnet. Press Verify.");
+    } catch (e) {
+      setNote(`Could not load the example: ${(e as Error).message}`);
+    }
+  }
+
+  async function run() {
+    setBusy(true);
+    setResult(null);
+    const rpc = new JsonRpcReader(getRpcUrl());
+    try {
+      const k = (() => { try { return parseReceipt(receiptText).kind; } catch { return "commitment"; } })();
+      const r =
+        k === "attestation"
+          ? await verifyAttestation(receiptText, rpc, { expectedReviewer: expected.trim() || undefined, report })
+          : await verifyCommitment(receiptText, artifact, rpc, { expectedAuthor: expected.trim() || undefined });
+      setResult(r);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="page">
+      <h1>Verify evidence</h1>
+      <Help>
+        Check a disclosed file against its receipt. Your browser re-hashes the file and reads the transaction directly from a Solana devnet node; nothing is uploaded
+        and ScienceSeal's own servers are not involved.
+      </Help>
+      <section className="card example">
+        <b>No files yet?</b> Load a real devnet example:{" "}
+        <button onClick={() => loadExample(false)} data-testid="example-original">Original protocol</button>{" "}
+        <button onClick={() => loadExample(true)} data-testid="example-tampered">Same protocol, edited after sealing</button>
+        {note && <p className="muted">{note}</p>}
+      </section>
+      <section className="card grid">
+        <FilePick
+          label={kind === "attestation" ? "Review report file (optional)" : "1 · The artifact file that was disclosed to you"}
+          testId="verify-artifact"
+          onFile={async (f) => {
+            const b = f ? await readFile(f) : null;
+            if (kind === "attestation") setReport(b);
+            else { setArtifact(b); setArtifactName(f?.name ?? ""); }
+          }}
+        />
+        {artifactName && kind !== "attestation" && <p className="muted">Artifact: {artifactName}</p>}
+        <FilePick label="2 · Its receipt (.json)" accept=".json,application/json" testId="verify-receipt" onFile={async (f) => setReceiptText(f ? new TextDecoder().decode(await readFile(f)) : "")} />
+        <label>
+          …or paste the receipt JSON
+          <textarea rows={4} value={receiptText} onChange={(e) => setReceiptText(e.target.value)} className="mono" data-testid="receipt-text" />
+        </label>
+        {kind && <p className="muted">Detected a {kind} receipt.</p>}
+        <label>
+          3 · Wallet you expect the {kind === "attestation" ? "reviewer" : "researcher"} to use (recommended)
+          <input value={expected} onChange={(e) => setExpected(e.target.value)} className="mono" placeholder="from the paper, lab website, or ORCID profile" />
+        </label>
+        <Help>Without this, the verifier can only confirm that <i>some</i> wallet sealed the file: the one named in the receipt. Get the researcher's wallet address from a source you trust.</Help>
+        <button className="primary" onClick={run} disabled={busy || !receiptText} data-testid="verify">{busy ? "Verifying…" : "Verify"}</button>
+      </section>
+      {result && <Report r={result} />}
+      <section className="card">
+        <h3>What the results mean</h3>
+        <ul className="legend">
+          <li><b>Verified</b>: the file is byte-identical to what was sealed, and the record is finalized on devnet, signed by the stated wallet.</li>
+          <li><b>Artifact mismatch</b>: the file differs from the one that was sealed (even by one byte).</li>
+          <li><b>Invalid or inconsistent receipt</b>: the receipt is malformed, forged, or does not match what is on-chain.</li>
+          <li><b>Transaction not found</b>: this RPC has no such transaction (devnet history can be pruned; try another RPC).</li>
+          <li><b>Pending confirmation</b>: the transaction exists but is not finalized yet.</li>
+          <li><b>Verification unavailable</b>: the network could not be reached. This is <i>not</i> evidence of tampering.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

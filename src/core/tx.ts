@@ -1,3 +1,4 @@
+import { Buffer } from "buffer";
 import { PublicKey, SystemProgram, Transaction, TransactionInstruction, type Connection } from "@solana/web3.js";
 import { MAX_TX_BYTES, MEMO_PROGRAM_ID } from "./constants";
 import { projectTagBytes } from "./commitment";
