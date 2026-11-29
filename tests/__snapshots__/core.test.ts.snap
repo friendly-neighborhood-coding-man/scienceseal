@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`commitment derivation > matches a fixed test vector (protects the spec from silent changes) 1`] = `"79ec0abf7ead43481e90286627b3a294152a367d2c847903d0c6c670d2017b1f"`;

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.keypair.json
+.ss-keys/
+.env*
+test-results/
+playwright-report/
+*.log

@@ -1,0 +1,1 @@
+{"synthetic": true, "note": "SYNTHETIC EXAMPLE", "prediction": "ECE(eps=0.1) < ECE(eps=0.0) by >= 0.01", "expected_ece": {"eps_0.0": 0.045, "eps_0.1": 0.028}}

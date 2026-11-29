@@ -1,0 +1,37 @@
+{
+  "name": "scienceseal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tamper-evident research commitments and independent verification on Solana Devnet.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "scienceseal": "./cli/scienceseal.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "devnet:e2e": "tsx scripts/devnet-e2e.ts",
+    "cli": "tsx cli/scienceseal.ts"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,82 @@
+/**
+ * Minimal, dependency-free Solana JSON-RPC reader used by the verifier.
+ * Verification only needs three read-only methods, so it can run against any public RPC endpoint.
+ */
+export type RpcInstruction = { programIdIndex: number; accounts: number[]; data: string /* base58 */ };
+export type RpcTransaction = {
+  slot: number;
+  blockTime: number | null;
+  meta: { err: unknown } | null;
+  transaction: {
+    signatures: string[];
+    message: {
+      accountKeys: string[];
+      header: { numRequiredSignatures: number; numReadonlySignedAccounts: number; numReadonlyUnsignedAccounts: number };
+      instructions: RpcInstruction[];
+    };
+  };
+  version?: "legacy" | number;
+};
+export type SignatureStatus = { slot: number; confirmationStatus: "processed" | "confirmed" | "finalized" | null; err: unknown } | null;
+
+export interface SolanaReader {
+  getGenesisHash(): Promise<string>;
+  /** Returns null if the RPC has no finalized transaction with this signature. */
+  getTransaction(signature: string): Promise<RpcTransaction | null>;
+  getSignatureStatus(signature: string): Promise<SignatureStatus>;
+  getSignaturesForAddress(address: string, limit?: number): Promise<{ signature: string; slot: number; err: unknown }[]>;
+}
+
+export class RpcError extends Error {}
+
+export class JsonRpcReader implements SolanaReader {
+  constructor(private url: string, private fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis), private timeoutMs = 20000) {}
+
+  private async call<T>(method: string, params: unknown[]): Promise<T> {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), this.timeoutMs);
+    let res: Response;
+    try {
+      res = await this.fetchImpl(this.url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: ctl.signal,
+      });
+    } catch (e) {
+      throw new RpcError(`RPC request failed: ${(e as Error).message}`);
+    } finally {
+      clearTimeout(t);
+    }
+    if (!res.ok) throw new RpcError(`RPC HTTP ${res.status}`);
+    let body: { result?: T; error?: { message?: string } };
+    try {
+      body = await res.json();
+    } catch {
+      throw new RpcError("RPC returned non-JSON");
+    }
+    if (body.error) throw new RpcError(`RPC error: ${body.error.message ?? "unknown"}`);
+    if (!("result" in body)) throw new RpcError("RPC response missing result");
+    return body.result as T;
+  }
+
+  getGenesisHash() {
+    return this.call<string>("getGenesisHash", []);
+  }
+  getTransaction(signature: string) {
+    return this.call<RpcTransaction | null>("getTransaction", [
+      signature,
+      { encoding: "json", commitment: "finalized", maxSupportedTransactionVersion: 0 },
+    ]);
+  }
+  async getSignatureStatus(signature: string) {
+    const r = await this.call<{ value: SignatureStatus[] }>("getSignatureStatuses", [[signature], { searchTransactionHistory: true }]);
+    return r?.value?.[0] ?? null;
+  }
+  getSignaturesForAddress(address: string, limit = 200) {
+    return this.call<{ signature: string; slot: number; err: unknown }[]>("getSignaturesForAddress", [
+      address,
+      { limit, commitment: "finalized" },
+    ]);
+  }
+}
